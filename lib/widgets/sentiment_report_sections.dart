@@ -289,23 +289,26 @@ class ReportingOverview extends StatelessWidget {
         report.satisfactionDistribution,
       ),
       if (report.satisfaction.status != 'not_configured')
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: Text(context.tr('Daily satisfied share')),
-          children: [
-            SatisfactionTrendChart(points: report.satisfactionTrend),
-            for (final point in report.satisfactionTrend)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${point.date}: ${point.satisfactionShare == null ? context.tr('Unavailable') : reportingPercent(point.satisfactionShare)}\n'
-                    '${context.tr('{satisfied}/{total} answers satisfied', parameters: {'satisfied': point.satisfiedAnswers, 'total': point.satisfactionAnswers})}',
+        Material(
+          color: Colors.transparent,
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(context.tr('Daily satisfied share')),
+            children: [
+              SatisfactionTrendChart(points: report.satisfactionTrend),
+              for (final point in report.satisfactionTrend)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${point.date}: ${point.satisfactionShare == null ? context.tr('Unavailable') : reportingPercent(point.satisfactionShare)}\n'
+                      '${context.tr('{satisfied}/{total} answers satisfied', parameters: {'satisfied': point.satisfiedAnswers, 'total': point.satisfactionAnswers})}',
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
     ],
   );

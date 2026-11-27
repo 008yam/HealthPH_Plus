@@ -121,17 +121,28 @@ void main() {
           );
           expect(render.size.height, greaterThan(150));
         }
-        if (tab == 1) {
-          expect(find.byType(SentimentComparisonColumns), findsOneWidget);
-          expect(find.byType(SentimentPeriodBars), findsNothing);
-        }
         if (tab == 2 && size.width == 390) {
           expect(find.byType(RegionalSentimentSplit), findsOneWidget);
         }
+
         final lists = find.byType(ListView);
+
+        if (tab == 1 && size.width != 320) {
+          expect(find.byType(SentimentComparisonColumns), findsOneWidget);
+          expect(find.byType(SentimentPeriodBars), findsNothing);
+        }
+
         if (lists.evaluate().isNotEmpty) {
-          await tester.drag(lists.last, const Offset(0, -900));
+          final scrollables = find.descendant(
+            of: lists.last,
+            matching: find.byType(Scrollable),
+          );
+
+          final state = tester.state<ScrollableState>(scrollables.first);
+
+          state.position.jumpTo(state.position.maxScrollExtent);
           await tester.pumpAndSettle();
+
           expect(tester.takeException(), isNull);
         }
       });

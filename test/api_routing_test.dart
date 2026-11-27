@@ -14,21 +14,15 @@ void main() {
   test(
     'backend routing follows launch settings with single-server fallback',
     () {
-      const primary = String.fromEnvironment(
+      const configuredBase = String.fromEnvironment(
         'API_BASE_URL',
-        defaultValue: 'http://127.0.0.1:8000',
+        defaultValue: 'https://healthph.onrender.com',
       );
-      const sentiment = String.fromEnvironment(
-        'SENTIMENT_API_BASE_URL',
-        defaultValue: primary,
-      );
-      const environmental = String.fromEnvironment(
-        'ENVIRONMENTAL_API_BASE_URL',
-        defaultValue: primary,
-      );
-      expect(ApiConfig.baseUrl, primary);
-      expect(ApiConfig.sentimentBaseUrl, sentiment);
-      expect(WeatherService().baseUrl, environmental);
+
+      expect(ApiConfig.baseUrl, configuredBase);
+      expect(ApiConfig.sentimentBaseUrl, configuredBase);
+      expect(ApiConfig.environmentalBaseUrl, configuredBase);
+      expect(WeatherService().baseUrl, configuredBase);
     },
   );
 

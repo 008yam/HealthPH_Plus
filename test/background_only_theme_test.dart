@@ -28,59 +28,55 @@ void main() {
   });
 
   for (final size in [const Size(420, 900), const Size(850, 390)]) {
-    testWidgets(
-      'map fills behind light navbar at $size; weather stays above it',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final settings = AppSettingsStore.instance;
-        final previous = settings.visualMode;
-        settings.visualMode = HealthPhVisualMode.dark;
-        addTearDown(() => settings.visualMode = previous);
-        final service = HealthPhApiService(
-          baseUrl: 'http://example.test',
-          client: MockClient((_) async => http.Response('{"items":[]}', 200)),
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.darkTheme,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(padding: const EdgeInsets.only(bottom: 24)),
-              child: child!,
-            ),
-            home: MapPage(service: service),
+    testWidgets('map fills behind the floating navbar at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final settings = AppSettingsStore.instance;
+      final previous = settings.visualMode;
+      settings.visualMode = HealthPhVisualMode.dark;
+      addTearDown(() => settings.visualMode = previous);
+      final service = HealthPhApiService(
+        baseUrl: 'http://example.test',
+        client: MockClient((_) async => http.Response('{"items":[]}', 200)),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(padding: const EdgeInsets.only(bottom: 24)),
+            child: child!,
           ),
-        );
-        await tester.pumpAndSettle();
-        final map = tester.getRect(find.byType(FlutterMap));
-        final scaffold = tester.getRect(find.byType(Scaffold).first);
-        final nav = tester.getRect(find.byType(FloatingNavBar));
-        final menu = tester.getRect(
-          find.byKey(const ValueKey('weather-menu-toggle')),
-        );
-        expect(map.bottom, closeTo(scaffold.bottom, 0.01));
-        expect(map.bottom, greaterThan(nav.top));
-        expect(menu.bottom, lessThan(nav.top));
-        final navContainers = tester.widgetList<Container>(
-          find.descendant(
-            of: find.byType(FloatingNavBar),
-            matching: find.byType(Container),
-          ),
-        );
-        expect(
-          navContainers.any(
-            (c) =>
-                c.decoration is BoxDecoration &&
-                (c.decoration as BoxDecoration).color == Colors.white,
-          ),
-          isTrue,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+          home: MapPage(service: service),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final map = tester.getRect(find.byType(FlutterMap));
+      final scaffold = tester.getRect(find.byType(Scaffold).first);
+      final nav = tester.getRect(find.byType(FloatingNavBar));
+      expect(map.bottom, closeTo(scaffold.bottom, 0.01));
+      expect(map.bottom, greaterThan(nav.top));
+      expect(find.byKey(const ValueKey('weather-menu-toggle')), findsNothing);
+      final navContainers = tester.widgetList<Container>(
+        find.descendant(
+          of: find.byType(FloatingNavBar),
+          matching: find.byType(Container),
+        ),
+      );
+      expect(
+        navContainers.any(
+          (c) =>
+              c.decoration is BoxDecoration &&
+              (c.decoration as BoxDecoration).color == Colors.white,
+        ),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 }

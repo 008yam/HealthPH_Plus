@@ -24,7 +24,7 @@ void main() {
     7: 'Last 7 days',
     30: 'Last 30 days',
   }.entries) {
-    testWidgets('timeline ${preset.value} sends ${preset.key} days', (
+    testWidgets('timeline ${preset.value} sends the correct time window', (
       tester,
     ) async {
       final requests = <Uri>[];
@@ -46,8 +46,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Apply'));
       await tester.pumpAndSettle();
+      final expectedTimeParameter = preset.key == 1
+          ? const {'hours': '24'}
+          : {'days': '${preset.key}'};
+
       expect(requests.last.queryParameters, {
-        'days': '${preset.key}',
+        ...expectedTimeParameter,
         'region': 'all',
         'disease': 'all',
       });

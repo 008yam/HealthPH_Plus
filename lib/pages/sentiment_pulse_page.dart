@@ -143,6 +143,8 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
             child: Text(
               '${context.tr(SentimentReportFilters.ranges[_filters.timeRange]!)}'
               ' · ${regional ? (_filters.regionalRegion ?? context.tr('Account region')) : (_filters.region ?? context.tr('All regions'))}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12),
             ),
           ),

@@ -25,8 +25,6 @@ import 'widgets/home/home_stats_carousel.dart';
 //import 'pages/map_page.dart';
 //import 'widgets/floating_navbar.dart';
 
-//import 'package:healthphplus/main_page_copy.dart';
-
 // =======================================================
 // HOME PAGE
 // =======================================================
