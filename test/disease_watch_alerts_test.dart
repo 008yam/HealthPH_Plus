@@ -62,16 +62,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Alert one'), findsOneWidget);
     expect(find.text('Respiratory Infection Cluster'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Load more'), findsOneWidget);
+
     await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
+
     expect(service.cursors, [null, 'next']);
     expect(find.text('Alert two'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+
     await tester.enterText(find.byType(TextField), 'missing');
     await tester.pumpAndSettle();
     expect(find.text('No matching alerts.'), findsOneWidget);
+
     await tester.enterText(find.byType(TextField), 'one');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Alert one'));
+
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.text('Close'));
@@ -92,10 +105,18 @@ void main() {
       find.text('Sign in with a registered account to view alerts.'),
       findsOneWidget,
     );
+    expect(
+      find.text('Sign in with a registered account to view alerts.'),
+      findsOneWidget,
+    );
     expect(find.text('No recent alerts right now.'), findsNothing);
+    expect(find.text('Login'), findsOneWidget);
+
     service.unauthorized = false;
-    await tester.tap(find.text('Retry'));
+
+    await tester.tap(find.byTooltip('Refresh'));
     await tester.pumpAndSettle();
+
     expect(find.text('Alert one'), findsOneWidget);
   });
 
