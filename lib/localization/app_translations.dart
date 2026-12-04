@@ -24,7 +24,8 @@ const appTranslations = <String, Map<String, String>>{
     'No matching alerts.': 'Walang tumugmang abiso.',
     'Refresh': 'I-refresh',
     'Load more': 'Magpakita pa',
-    'Unable to mark alert as read.': 'Hindi mamarkahan bilang nabasa ang abiso.',
+    'Unable to mark alert as read.':
+        'Hindi mamarkahan bilang nabasa ang abiso.',
     'Please sign in again before submitting your report.':
         'Mag-sign in muli bago isumite ang iyong ulat.',
     'Your session has expired. Please sign in again.':
@@ -52,6 +53,9 @@ const appTranslations = <String, Map<String, String>>{
     'Show your guide highlights again':
         'Ipakitang muli ang mga gabay sa paggamit',
     'Logout': 'Mag-sign Out',
+    'Proceed to Login': 'Magpatuloy sa Pag-sign In',
+    'Sign in or create a registered account.':
+        'Mag-sign in o gumawa ng rehistradong account.',
     'Clear this session and return to login.':
         'Tapusin ang session at bumalik sa pag-sign in.',
     'Guest User': 'Bisita',
@@ -67,6 +71,8 @@ const appTranslations = <String, Map<String, String>>{
     'Choose Language': 'Pumili ng Wika',
     'Select your preferred language for HealthPH+.':
         'Piliin ang iyong gustong wika para sa HealthPH+.',
+    'Language saved on this device. Account sync is unavailable.':
+        'Naka-save ang wika sa device na ito. Hindi available ang pag-sync sa account.',
     'This is your selected language': 'Ito ang iyong napiling wika',
 
     // PIN and biometric settings
@@ -149,10 +155,8 @@ const appTranslations = <String, Map<String, String>>{
     'Enter your password': 'Ilagay ang iyong password',
     'Forgot password?': 'Nakalimutan ang password?',
     'Continue as Guest': 'Magpatuloy bilang Bisita',
-    'New User? Create an account':
-        'Bagong gumagamit? Gumawa ng account',
-    'Already have an account? Login':
-        'May account ka na? Mag-sign in',
+    'New User? Create an account': 'Bagong gumagamit? Gumawa ng account',
+    'Already have an account? Login': 'May account ka na? Mag-sign in',
     'Create Account': 'Gumawa ng Account',
     'Full Name': 'Buong Pangalan',
     'your full name': 'iyong buong pangalan',
@@ -167,6 +171,8 @@ const appTranslations = <String, Map<String, String>>{
         'Naipadala na ang link para i-reset ang password.',
   },
   'Cebuano': {
+    'Language saved on this device. Account sync is unavailable.':
+        'Na-save ang pinulongan niini nga device. Dili magamit ang pag-sync sa account.',
     'See more': 'Tan-awa pa',
     'See less': 'Ipakita ang mas gamay',
     'Play': 'I-play',
@@ -330,6 +336,9 @@ const appTranslations = <String, Map<String, String>>{
     "Clear this session and return to login.":
         "Taposa kini nga session ug balik sa pag-sign in.",
     "Guest User": "Bisita",
+    "Proceed to Login": "Padayon sa Pag-sign In",
+    "Sign in or create a registered account.":
+        "Pag-sign in o paghimo og rehistradong account.",
     "Tap to create your profile": "Pislita aron makahimo sa imong profile",
     "Guest Access": "Akses alang sa Bisita",
     "Complete your address during registration":
@@ -738,7 +747,12 @@ const appTranslations = <String, Map<String, String>>{
     "Duration: {days} days": "Gidugayon: {days} ka adlaw",
     'Loading...': 'Nagkarga...',
   },
-    'Ilocano': {
+  'Ilocano': {
+    'Proceed to Login': 'Agtuloy iti Panag-sign In',
+    'Sign in or create a registered account.':
+        'Ag-sign in wenno mangaramid iti rehistrado nga account.',
+    'Language saved on this device. Account sync is unavailable.':
+        'Naisalakan ti pagsasao iti daytoy a device. Saan a magun-od ti panag-sync iti account.',
     'See more': 'Kitaen ti ad-adu',
     'See less': 'Ipakita ti basbassit',
     'Play': 'I-play',
@@ -749,11 +763,11 @@ const appTranslations = <String, Map<String, String>>{
     'Reset zoom': 'Isubli ti kadakkel',
     'Unable to load image.': 'Saan a ma-load ti ladawan.',
     'Unable to open content.': 'Saan a malukatan ti linaon.',
-      'All alerts': 'Amin a pakdaar',
-      'Unread': 'Saan pay a nabasa',
-      'Read': 'Nabasan',
-      'Clear': 'Ikkaten',
-      'Sentiment Trends': 'Dagiti Panagbalbaliw ti Rikna',
+    'All alerts': 'Amin a pakdaar',
+    'Unread': 'Saan pay a nabasa',
+    'Read': 'Nabasan',
+    'Clear': 'Ikkaten',
+    'Sentiment Trends': 'Dagiti Panagbalbaliw ti Rikna',
     'Home': 'Rugian',
     'Profile': 'Profile',
     'Disease Map': 'Mapa dagiti Sakit',
@@ -788,6 +802,11 @@ const appTranslations = <String, Map<String, String>>{
     'No recent alerts right now.': 'Awan pay kabaro a pakdaar ita.',
   },
   'Hiligaynon': {
+    'Proceed to Login': 'Magpadayon sa Pag-sign In',
+    'Sign in or create a registered account.':
+        'Mag-sign in ukon maghimo sang rehistrado nga account.',
+    'Language saved on this device. Account sync is unavailable.':
+        'Na-save ang lengguwahe sa sini nga device. Indi magamit ang pag-sync sa account.',
     'See more': 'Tan-awa pa',
     'See less': 'Ipakita ang mas diutay',
     'Play': 'I-play',
@@ -843,7 +862,8 @@ String translateText(
   String language, {
   Map<String, Object> parameters = const {},
 }) {
-  final translated = appTranslations[language]?[english] ??
+  final translated =
+      appTranslations[language]?[english] ??
       sentimentReportingTranslations[language]?[english];
   final template = translated == null || translated.trim().isEmpty
       ? english

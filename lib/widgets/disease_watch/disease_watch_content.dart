@@ -15,6 +15,8 @@ class DiseaseWatchContent extends StatefulWidget {
   final Future<void> Function() onRetry;
   final Future<void> Function() onLoadMore;
   final ValueChanged<MobileAlert> onOpen;
+  final Key? searchKey;
+  final Key? filterKey;
 
   const DiseaseWatchContent({
     super.key,
@@ -27,6 +29,8 @@ class DiseaseWatchContent extends StatefulWidget {
     required this.onRetry,
     required this.onLoadMore,
     required this.onOpen,
+    this.searchKey,
+    this.filterKey,
   });
 
   @override
@@ -79,26 +83,29 @@ class _DiseaseWatchContentState extends State<DiseaseWatchContent> {
             ),
           ),
           const SizedBox(height: 14),
-          TextField(
-            controller: _searchController,
-            onChanged: (_) => setState(() {}),
-            style: TextStyle(color: colors.onSurface),
-            decoration: InputDecoration(
-              hintText: context.tr('Search alerts'),
-              hintStyle: TextStyle(color: colors.onSurfaceVariant),
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: AppTheme.surfaceSoft,
-              suffixIcon: query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: context.tr('Clear'),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.close),
-                    ),
+          KeyedSubtree(
+            key: widget.searchKey,
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              style: TextStyle(color: colors.onSurface),
+              decoration: InputDecoration(
+                hintText: context.tr('Search alerts'),
+                hintStyle: TextStyle(color: colors.onSurfaceVariant),
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: AppTheme.surfaceSoft,
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: context.tr('Clear'),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -129,28 +136,33 @@ class _DiseaseWatchContentState extends State<DiseaseWatchContent> {
   }
 
   Widget _buildReadFilter(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<String>(
-        expandedInsets: EdgeInsets.zero,
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(value: 'all', label: Text(context.tr('All alerts'))),
-          ButtonSegment(value: 'unread', label: Text(context.tr('Unread'))),
-          ButtonSegment(value: 'read', label: Text(context.tr('Read'))),
-        ],
-        selected: {_readFilter},
-        onSelectionChanged: (selection) {
-          setState(() => _readFilter = selection.single);
-        },
-        style: SegmentedButton.styleFrom(
-          backgroundColor: const Color(0xFFEEF2F7),
-          selectedBackgroundColor: Colors.white,
-          selectedForegroundColor: AppTheme.primary,
-          foregroundColor: AppTheme.mutedText,
-          side: const BorderSide(color: AppTheme.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+    return KeyedSubtree(
+      key: widget.filterKey,
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<String>(
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: 'all', label: Text(context.tr('All alerts'))),
+            ButtonSegment(value: 'unread', label: Text(context.tr('Unread'))),
+            ButtonSegment(value: 'read', label: Text(context.tr('Read'))),
+          ],
+          selected: {_readFilter},
+          onSelectionChanged: (selection) {
+            setState(() => _readFilter = selection.single);
+          },
+          style: SegmentedButton.styleFrom(
+            backgroundColor: const Color(0xFFEEF2F7),
+            selectedBackgroundColor: Colors.white,
+            selectedForegroundColor: AppTheme.primary,
+            foregroundColor: AppTheme.mutedText,
+            side: const BorderSide(color: AppTheme.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          ),
         ),
       ),
     );

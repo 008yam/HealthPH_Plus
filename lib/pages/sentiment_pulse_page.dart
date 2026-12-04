@@ -13,6 +13,9 @@ import '../widgets/sentiment_report_filter_sheet.dart';
 import '../widgets/animated_state_view.dart';
 import '../widgets/sentiment_report_tabs.dart';
 import '../widgets/sentiment_survey/survey_tab.dart';
+import '../widgets/coach_mark.dart';
+import '../widgets/feature_page_header.dart';
+import '../services/profile_store.dart';
 
 class SentimentPulsePage extends StatefulWidget {
   final int initialTabIndex;
@@ -44,6 +47,10 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
   SentimentReportingController? _controller;
   SentimentReportingService? _service;
   bool _ownsService = false;
+  final sentimentHeaderKey = GlobalKey();
+  final sentimentTabsKey = GlobalKey();
+  final sentimentFilterKey = GlobalKey();
+  final sentimentContentKey = GlobalKey();
   bool get _external =>
       widget.report != null ||
       widget.reportLoading ||
@@ -63,6 +70,53 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _configureReporting();
+    if (!_external &&
+        widget.reportingService == null &&
+        ProfileStore.instance.profile != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 700), () {
+          if (!mounted) return;
+          CoachMark.showOnce(
+            context,
+            discoveryKey: 'sentiment_pulse_v1',
+            steps: [
+              CoachMarkStep(
+                targetKey: sentimentHeaderKey,
+                title: 'Sentiment Pulse',
+                description:
+                    'Review public sentiment, satisfaction, regional summaries, and available mobile surveys.',
+                icon: Icons.monitor_heart_outlined,
+                color: AppTheme.primary,
+              ),
+              CoachMarkStep(
+                targetKey: sentimentTabsKey,
+                title: 'Reporting Views',
+                description:
+                    'Switch between Overview, Trends, Regional reporting, and Survey participation.',
+                icon: Icons.tab,
+                color: AppTheme.info,
+              ),
+              CoachMarkStep(
+                targetKey: sentimentFilterKey,
+                title: 'Reporting Filters',
+                description:
+                    'Change the reporting period, region, and available survey scope, then refresh the data.',
+                icon: Icons.filter_alt_outlined,
+                color: AppTheme.warning,
+              ),
+              CoachMarkStep(
+                targetKey: sentimentContentKey,
+                title: 'Reporting Results',
+                description:
+                    'Charts and summaries use processed survey answers from the shared backend. Unavailable values remain clearly marked.',
+                icon: Icons.insights_outlined,
+                color: AppTheme.success,
+              ),
+            ],
+          );
+        });
+      });
+    }
   }
 
   void _configureReporting() {
@@ -135,31 +189,35 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
     BuildContext context,
     Widget content, {
     bool regional = false,
+    Key? toolbarKey,
   }) => Column(
     children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${context.tr(SentimentReportFilters.ranges[_filters.timeRange]!)}'
-              ' · ${regional ? (_filters.regionalRegion ?? context.tr('Account region')) : (_filters.region ?? context.tr('All regions'))}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
+      KeyedSubtree(
+        key: toolbarKey,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${context.tr(SentimentReportFilters.ranges[_filters.timeRange]!)}'
+                ' · ${regional ? (_filters.regionalRegion ?? context.tr('Account region')) : (_filters.region ?? context.tr('All regions'))}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: _chooseFilters,
-            tooltip: context.tr('Reporting filters'),
-            icon: const Icon(Icons.filter_list),
-          ),
-          if (_retry != null)
             IconButton(
-              onPressed: _loading ? null : _retry,
-              tooltip: context.tr('Refresh'),
-              icon: const Icon(Icons.refresh),
+              onPressed: _chooseFilters,
+              tooltip: context.tr('Reporting filters'),
+              icon: const Icon(Icons.filter_list),
             ),
-        ],
+            if (_retry != null)
+              IconButton(
+                onPressed: _loading ? null : _retry,
+                tooltip: context.tr('Refresh'),
+                icon: const Icon(Icons.refresh),
+              ),
+          ],
+        ),
       ),
       if (_filters.timeRange == 'custom')
         Align(
@@ -249,136 +307,126 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
           backgroundColor: Colors.transparent,
           body: Column(
             children: [
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(headerRadius),
-                    bottomRight: Radius.circular(headerRadius),
-                  ),
-                ),
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      pagePadding,
-                      10,
-                      pagePadding,
-                      Responsive.verticalGap(context, 16, compact: 10),
+              KeyedSubtree(
+                key: sentimentHeaderKey,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.only(
+                      bottomLeft: Radius.circular(headerRadius),
+                      bottomRight: Radius.circular(headerRadius),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ElevatedButton(
-                          onPressed: () {
-                            if (Navigator.canPop(context)) {
-                              Navigator.pop(context);
-                            } else {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const MainPage(),
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        pagePadding,
+                        10,
+                        pagePadding,
+                        Responsive.verticalGap(context, 16, compact: 10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FeaturePageHeader(
+                            title: context.tr('Sentiment Pulse'),
+                            subtitle: context.tr(
+                              'Understand public concern, misinformation, '
+                              'and health behavior trends.',
+                            ),
+                            onBack: () {
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const MainPage(),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                          SizedBox(
+                            height: Responsive.verticalGap(
+                              context,
+                              12,
+                              compact: 8,
+                            ),
+                          ),
+                          KeyedSubtree(
+                            key: sentimentTabsKey,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                border: Border.all(color: AppTheme.border),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: TabBar(
+                                isScrollable: true,
+                                tabAlignment: TabAlignment.start,
+                                dividerColor: Colors.transparent,
+                                indicatorSize: TabBarIndicatorSize.tab,
+                                indicator: BoxDecoration(
+                                  color: AppTheme.surfaceSoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: const Border(
+                                    bottom: BorderSide(
+                                      color: AppTheme.primary,
+                                      width: 3,
+                                    ),
+                                  ),
                                 ),
-                              );
-                            }
-                          },
-                          child: Text(context.tr('Back')),
-                        ),
-                        SizedBox(height: Responsive.verticalGap(context, 8)),
-                        Image.asset(
-                          'assets/images/healthphplusbarlogo.png',
-                          height: Responsive.logoHeight(context),
-                        ),
-                        SizedBox(height: Responsive.verticalGap(context, 8)),
-                        Text(
-                          context.tr('Sentiment Pulse'),
-                          style: TextStyle(
-                            color: AppTheme.navy,
-                            fontSize: Responsive.isLandscapePhone(context)
-                                ? 19
-                                : 21,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          context.tr(
-                            'Understand public concern, misinformation, '
-                            'and health behavior trends.',
-                          ),
-                          style: const TextStyle(
-                            color: AppTheme.navy,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        SizedBox(
-                          height: Responsive.verticalGap(
-                            context,
-                            12,
-                            compact: 8,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            border: Border.all(color: AppTheme.border),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: TabBar(
-                            isScrollable: true,
-                            tabAlignment: TabAlignment.start,
-                            dividerColor: Colors.transparent,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            indicator: BoxDecoration(
-                              color: AppTheme.surfaceSoft,
-                              borderRadius: BorderRadius.circular(6),
-                              border: const Border(
-                                bottom: BorderSide(
-                                  color: AppTheme.primary,
-                                  width: 3,
-                                ),
+                                labelColor: AppTheme.text,
+                                unselectedLabelColor: AppTheme.mutedText,
+                                tabs: [
+                                  Tab(text: context.tr('Overview')),
+                                  Tab(text: context.tr('Trends')),
+                                  Tab(text: context.tr('Regional')),
+                                  Tab(text: context.tr('Survey')),
+                                ],
                               ),
                             ),
-                            labelColor: AppTheme.text,
-                            unselectedLabelColor: AppTheme.mutedText,
-                            tabs: [
-                              Tab(text: context.tr('Overview')),
-                              Tab(text: context.tr('Trends')),
-                              Tab(text: context.tr('Regional')),
-                              Tab(text: context.tr('Survey')),
-                            ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
               Expanded(
-                child: Container(
-                  margin: contentMargin,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: AppTheme.border),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: TabBarView(
-                    children: [
-                      _reportTab(context, OverviewTab(report: _report)),
-                      _reportTab(context, TrendsTab(report: _report)),
-                      _reportTab(
-                        context,
-                        RegionalTab(
-                          report: _report,
-                          onChooseRegion: _chooseFilters,
+                child: KeyedSubtree(
+                  key: sentimentContentKey,
+                  child: Container(
+                    margin: contentMargin,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: AppTheme.border),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: TabBarView(
+                      children: [
+                        _reportTab(
+                          context,
+                          OverviewTab(report: _report),
+                          toolbarKey: sentimentFilterKey,
                         ),
-                        regional: true,
-                      ),
-                      const SurveyTab(),
-                    ],
+                        _reportTab(context, TrendsTab(report: _report)),
+                        _reportTab(
+                          context,
+                          RegionalTab(
+                            report: _report,
+                            onChooseRegion: _chooseFilters,
+                          ),
+                          regional: true,
+                        ),
+                        const SurveyTab(),
+                      ],
+                    ),
                   ),
                 ),
               ),

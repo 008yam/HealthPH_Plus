@@ -8,13 +8,13 @@ import '../../theme/app_theme.dart';
 class ProfileCard extends StatelessWidget {
   final UserProfile? profile;
   final bool isTablet;
-  final VoidCallback onRegister;
+  final VoidCallback onGuestTap;
 
   const ProfileCard({
     super.key,
     required this.profile,
     required this.isTablet,
-    required this.onRegister,
+    required this.onGuestTap,
   });
   @override
   Widget build(BuildContext context) {
@@ -61,7 +61,7 @@ class ProfileCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: isGuest ? onRegister : null,
+          onTap: isGuest ? onGuestTap : null,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 320),
             curve: Curves.easeOut,

@@ -20,6 +20,8 @@ class CoachMarkStep {
 }
 
 class CoachMark {
+  static OverlayEntry? _activeEntry;
+
   static Future<void> show(
     BuildContext context, {
     required List<CoachMarkStep> steps,
@@ -27,51 +29,67 @@ class CoachMark {
   }) async {
     if (steps.isEmpty || !context.mounted) return;
 
+    final availableSteps = steps
+        .where((step) => step.targetKey.currentContext != null)
+        .toList(growable: false);
+    if (availableSteps.isEmpty) return;
+
+    if (_activeEntry?.mounted == true) _activeEntry!.remove();
+    _activeEntry = null;
+
     var currentIndex = 0;
     late OverlayEntry entry;
     var isClosed = false;
 
-    await _scrollToTarget(steps[currentIndex].targetKey);
+    await _scrollToTarget(availableSteps[currentIndex].targetKey);
 
     if (!context.mounted) return;
 
     void close() {
       if (isClosed) return;
       isClosed = true;
-      entry.remove();
+      if (entry.mounted) entry.remove();
+      if (identical(_activeEntry, entry)) _activeEntry = null;
       onFinished?.call();
     }
 
+    Future<void> moveTo(int index) async {
+      currentIndex = index;
+      await _scrollToTarget(availableSteps[currentIndex].targetKey);
+      if (!isClosed) entry.markNeedsBuild();
+    }
+
     Future<void> next() async {
-      if (currentIndex == steps.length - 1) {
+      if (currentIndex == availableSteps.length - 1) {
         close();
         return;
       }
+      await moveTo(currentIndex + 1);
+    }
 
-      currentIndex++;
-      await _scrollToTarget(steps[currentIndex].targetKey);
-
-      if (isClosed) return;
-      entry.markNeedsBuild();
+    Future<void> previous() async {
+      if (currentIndex > 0) await moveTo(currentIndex - 1);
     }
 
     entry = OverlayEntry(
       builder: (context) {
-        final step = steps[currentIndex];
+        final step = availableSteps[currentIndex];
         final targetRect = _targetRect(step.targetKey);
 
         return _CoachMarkOverlay(
           step: step,
           targetRect: targetRect,
           currentStep: currentIndex + 1,
-          totalSteps: steps.length,
+          totalSteps: availableSteps.length,
           onNext: next,
+          onPrevious: currentIndex == 0 ? null : previous,
           onSkip: close,
         );
       },
     );
 
-    Overlay.of(context).insert(entry);
+    _activeEntry = entry;
+    Overlay.of(context, rootOverlay: true).insert(entry);
   }
 
   static Future<void> showOnce(
@@ -138,6 +156,7 @@ class _CoachMarkOverlay extends StatelessWidget {
   final int currentStep;
   final int totalSteps;
   final VoidCallback onNext;
+  final VoidCallback? onPrevious;
   final VoidCallback onSkip;
 
   const _CoachMarkOverlay({
@@ -146,6 +165,7 @@ class _CoachMarkOverlay extends StatelessWidget {
     required this.currentStep,
     required this.totalSteps,
     required this.onNext,
+    required this.onPrevious,
     required this.onSkip,
   });
 
@@ -166,6 +186,7 @@ class _CoachMarkOverlay extends StatelessWidget {
     final cardWidth = size.width > 430 ? 360.0 : size.width - 32;
 
     return Material(
+      key: const ValueKey('coach-mark-overlay'),
       color: Colors.transparent,
       child: Stack(
         children: [
@@ -202,19 +223,29 @@ class _CoachMarkOverlay extends StatelessWidget {
             top: cardTop,
             left: (size.width - cardWidth) / 2,
             width: cardWidth,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.92, end: 1),
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutBack,
-              builder: (context, scale, child) {
-                return Transform.scale(scale: scale, child: child);
-              },
-              child: _CoachMarkCard(
-                step: step,
-                currentStep: currentStep,
-                totalSteps: totalSteps,
-                onNext: onNext,
-                onSkip: onSkip,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (size.height - cardTop - 16)
+                    .clamp(160.0, size.height - 16)
+                    .toDouble(),
+              ),
+              child: SingleChildScrollView(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.92, end: 1),
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutBack,
+                  builder: (context, scale, child) {
+                    return Transform.scale(scale: scale, child: child);
+                  },
+                  child: _CoachMarkCard(
+                    step: step,
+                    currentStep: currentStep,
+                    totalSteps: totalSteps,
+                    onNext: onNext,
+                    onPrevious: onPrevious,
+                    onSkip: onSkip,
+                  ),
+                ),
               ),
             ),
           ),
@@ -229,6 +260,7 @@ class _CoachMarkCard extends StatelessWidget {
   final int currentStep;
   final int totalSteps;
   final VoidCallback onNext;
+  final VoidCallback? onPrevious;
   final VoidCallback onSkip;
 
   const _CoachMarkCard({
@@ -236,6 +268,7 @@ class _CoachMarkCard extends StatelessWidget {
     required this.currentStep,
     required this.totalSteps,
     required this.onNext,
+    required this.onPrevious,
     required this.onSkip,
   });
 
@@ -288,10 +321,18 @@ class _CoachMarkCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
+            runSpacing: 4,
             children: [
               TextButton(onPressed: onSkip, child: Text(context.tr("Skip"))),
-              const Spacer(),
+              if (onPrevious != null) ...[
+                TextButton(
+                  onPressed: onPrevious,
+                  child: Text(context.tr("Back")),
+                ),
+              ],
               ElevatedButton(
                 onPressed: onNext,
                 style: ElevatedButton.styleFrom(

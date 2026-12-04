@@ -4,6 +4,7 @@ import '../localization/app_translations.dart';
 import '../theme/app_theme.dart';
 import '../theme/responsive.dart';
 import '../widgets/coach_mark.dart';
+import '../widgets/feature_page_header.dart';
 import '../widgets/data_collection/my_reports_tab.dart';
 import '../widgets/data_collection/community_tab.dart';
 import '../widgets/data_collection/self_report_wizard.dart';
@@ -61,7 +62,7 @@ class _DataCollectionPageState extends State<DataCollectionPage> {
 
         CoachMark.showOnce(
           context,
-          discoveryKey: "health_contributions_v1",
+          discoveryKey: "health_contributions_v2",
           steps: [
             CoachMarkStep(
               targetKey: dataHeaderKey,
@@ -78,6 +79,14 @@ class _DataCollectionPageState extends State<DataCollectionPage> {
                   "Switch between your previous reports and anonymous community information.",
               icon: Icons.tab,
               color: AppTheme.info,
+            ),
+            CoachMarkStep(
+              targetKey: dataContentKey,
+              title: "Reports and Community",
+              description:
+                  "My Reports shows your submission history. Community shows anonymous aggregated health information when available.",
+              icon: Icons.insights_outlined,
+              color: AppTheme.success,
             ),
             CoachMarkStep(
               targetKey: reportSymptomsButtonKey,
@@ -134,8 +143,12 @@ class _DataCollectionPageState extends State<DataCollectionPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            ElevatedButton(
-                              onPressed: () {
+                            FeaturePageHeader(
+                              title: context.tr("Health Contributions"),
+                              subtitle: context.tr(
+                                "Reports and community health trends",
+                              ),
+                              onBack: () {
                                 if (Navigator.canPop(context)) {
                                   Navigator.pop(context);
                                 } else {
@@ -147,39 +160,6 @@ class _DataCollectionPageState extends State<DataCollectionPage> {
                                   );
                                 }
                               },
-                              child: Text(context.tr("Back")),
-                            ),
-
-                            SizedBox(
-                              height: Responsive.verticalGap(context, 8),
-                            ),
-
-                            Image.asset(
-                              'assets/images/healthphplusbarlogo.png',
-                              height: Responsive.logoHeight(context),
-                            ),
-
-                            SizedBox(
-                              height: Responsive.verticalGap(context, 8),
-                            ),
-
-                            Text(
-                              context.tr("Health Contributions"),
-                              style: TextStyle(
-                                fontSize: Responsive.isLandscapePhone(context)
-                                    ? 20
-                                    : 22,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.indigo,
-                              ),
-                            ),
-
-                            Text(
-                              context.tr("Reports and community health trends"),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.indigo,
-                              ),
                             ),
                           ],
                         ),

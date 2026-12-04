@@ -42,6 +42,7 @@ class _MainPageState extends State<MainPage> {
   final contributionActionsKey = GlobalKey();
   final quickActionKey = GlobalKey();
   final recentAlertKey = GlobalKey();
+  final navigationKey = GlobalKey();
 
   late Future<int> mobileUserCountFuture;
 
@@ -79,13 +80,13 @@ class _MainPageState extends State<MainPage> {
 
         CoachMark.showOnce(
           context,
-          discoveryKey: "main_page_v4",
+          discoveryKey: "main_page_v5",
           steps: [
             CoachMarkStep(
               targetKey: statsCarouselKey,
               title: "Live Health Summary",
               description:
-                  "Swipe through current outbreaks, health alerts, registered users, and available mobile surveys.",
+                  "Swipe through health alerts, registered users, and available mobile surveys.",
               icon: Icons.view_carousel_outlined,
               color: AppTheme.primary,
             ),
@@ -93,7 +94,7 @@ class _MainPageState extends State<MainPage> {
               targetKey: contributionActionsKey,
               title: "Your Contributions",
               description:
-                  "Submit a self-report, review your previous reports, or answer an available mobile survey.",
+                  "Open Health Contributions to submit a self-report or review previous reports, or open an available survey.",
               icon: Icons.assignment_outlined,
               color: AppTheme.success,
             ),
@@ -101,7 +102,7 @@ class _MainPageState extends State<MainPage> {
               targetKey: quickActionKey,
               title: "Quick Actions",
               description:
-                  "Open Disease Watch for outbreaks or Health Literacy for trusted learning resources.",
+                  "Open Disease Watch for published alerts or Health Literacy for trusted learning resources.",
               icon: Icons.touch_app_outlined,
               color: AppTheme.info,
             ),
@@ -109,9 +110,17 @@ class _MainPageState extends State<MainPage> {
               targetKey: recentAlertKey,
               title: "Recent Alerts",
               description:
-                  "Review the latest respiratory health alerts and outbreaks",
+                  "Review the latest published respiratory health alerts for your account.",
               icon: Icons.notifications_active_outlined,
               color: AppTheme.warning,
+            ),
+            CoachMarkStep(
+              targetKey: navigationKey,
+              title: "Main Navigation",
+              description:
+                  "Use Home for your dashboard, the center Map button for surveillance, and Profile for account settings.",
+              icon: Icons.navigation_outlined,
+              color: AppTheme.primary,
             ),
           ],
         );
@@ -395,7 +404,10 @@ class _MainPageState extends State<MainPage> {
           ),
         ],
       ),
-      bottomNavigationBar: const FloatingNavBar(selectedIndex: 0),
+      bottomNavigationBar: KeyedSubtree(
+        key: navigationKey,
+        child: const FloatingNavBar(selectedIndex: 0),
+      ),
     );
   }
 }

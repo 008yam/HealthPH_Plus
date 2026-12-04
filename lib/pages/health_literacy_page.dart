@@ -4,6 +4,7 @@ import '../widgets/literacy_media.dart';
 import '../theme/app_theme.dart';
 import 'package:healthphplus/main_page.dart';
 import '../widgets/coach_mark.dart';
+import '../widgets/feature_page_header.dart';
 import '../services/healthph_api_services.dart';
 import '../services/api_config.dart';
 import '../theme/responsive.dart';
@@ -46,7 +47,7 @@ class _HealthLiteracyPageState extends State<HealthLiteracyPage> {
 
         CoachMark.showOnce(
           context,
-          discoveryKey: "health_literacy_v3",
+          discoveryKey: "health_literacy_v4",
           steps: [
             CoachMarkStep(
               targetKey: literacyHeaderKey, //Coach Mark for Header
@@ -230,19 +231,12 @@ class _HealthLiteracyPageState extends State<HealthLiteracyPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.primary,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
+                            FeaturePageHeader(
+                              title: context.tr("Health Literacy Hub"),
+                              subtitle: context.tr(
+                                "Evidence-based health information and fact-checking",
                               ),
-                              onPressed: () {
+                              onBack: () {
                                 if (Navigator.canPop(context)) {
                                   Navigator.pop(context);
                                 } else {
@@ -254,38 +248,6 @@ class _HealthLiteracyPageState extends State<HealthLiteracyPage> {
                                   );
                                 }
                               },
-                              child: Text(context.tr("Back")),
-                            ),
-
-                            SizedBox(
-                              height: Responsive.verticalGap(context, 8),
-                            ),
-
-                            Image.asset(
-                              'assets/images/healthphplusbarlogo.png',
-                              height: Responsive.logoHeight(context),
-                            ),
-
-                            Text(
-                              context.tr("Health Literacy Hub"),
-                              style: TextStyle(
-                                fontSize: Responsive.isLandscapePhone(context)
-                                    ? 19
-                                    : 21,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF243B8F),
-                              ),
-                            ),
-
-                            Text(
-                              context.tr(
-                                "Evidence-based health information and fact-checking",
-                              ),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF243B8F),
-                                fontWeight: FontWeight.w500,
-                              ),
                             ),
 
                             SizedBox(

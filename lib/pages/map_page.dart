@@ -21,6 +21,7 @@ import '../widgets/map/map_summary_overlays.dart';
 import '../widgets/map/map_navigation_drawer.dart';
 import '../widgets/map/map_filter_sheet.dart';
 import '../widgets/map/map_pin_sheet.dart';
+import '../widgets/coach_mark.dart';
 
 class MapPage extends StatefulWidget {
   final HealthPhApiService? service;
@@ -30,10 +31,15 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> {
+class _MapPageState extends State<MapPage> with SingleTickerProviderStateMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final mapMenuKey = GlobalKey();
+  final mapSummaryKey = GlobalKey();
+  final mapFilterKey = GlobalKey();
+  final mapControlsKey = GlobalKey();
   final MapController mapController = MapController();
   final LatLng philippinesCenter = const LatLng(12.8797, 121.7740);
+  late final AnimationController _pinPulseController;
   late final HealthPhApiService _service;
   List<SurveillancePin> _pins = [];
   bool _loading = true;
@@ -105,6 +111,7 @@ class _MapPageState extends State<MapPage> {
         _pins = pins;
         _loading = false;
       });
+      _syncPinPulse();
     } catch (error) {
       if (!mounted || request != _requestId) return;
       setState(() {
@@ -116,6 +123,19 @@ class _MapPageState extends State<MapPage> {
             : 'The map request failed. Check the backend connection.';
         _loading = false;
       });
+      _syncPinPulse();
+    }
+  }
+
+  void _syncPinPulse() {
+    if (widget.service != null || _pins.isEmpty) {
+      _pinPulseController
+        ..stop()
+        ..value = 0;
+      return;
+    }
+    if (!_pinPulseController.isAnimating) {
+      _pinPulseController.repeat(reverse: true);
     }
   }
 
@@ -164,6 +184,7 @@ class _MapPageState extends State<MapPage> {
 
   @override
   void dispose() {
+    _pinPulseController.dispose();
     mapController.dispose();
     super.dispose();
   }
@@ -171,8 +192,57 @@ class _MapPageState extends State<MapPage> {
   @override
   void initState() {
     super.initState();
+    _pinPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
     _service = widget.service ?? HealthPhApiService(baseUrl: ApiConfig.baseUrl);
     _loadPins();
+    if (widget.service == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 700), () {
+          if (!mounted) return;
+          CoachMark.showOnce(
+            context,
+            discoveryKey: 'surveillance_map_v1',
+            steps: [
+              CoachMarkStep(
+                targetKey: mapMenuKey,
+                title: 'Map Navigation',
+                description:
+                    'Open the menu to move between HealthPH+ features.',
+                icon: Icons.menu,
+                color: AppTheme.primary,
+              ),
+              CoachMarkStep(
+                targetKey: mapSummaryKey,
+                title: 'Disease Signal Summary',
+                description:
+                    'Review the current time range, region, disease, and number of processed reports. Tap a map pin to open disease and environmental details.',
+                icon: Icons.location_on_outlined,
+                color: AppTheme.info,
+              ),
+              CoachMarkStep(
+                targetKey: mapFilterKey,
+                title: 'Map Filters',
+                description:
+                    'Choose a time range, region, and disease. Selecting a region also focuses the map on that boundary.',
+                icon: Icons.filter_alt_outlined,
+                color: AppTheme.warning,
+              ),
+              CoachMarkStep(
+                targetKey: mapControlsKey,
+                title: 'Map Controls',
+                description:
+                    'Zoom in, zoom out, or return to the national map view.',
+                icon: Icons.control_camera_outlined,
+                color: AppTheme.success,
+              ),
+            ],
+          );
+        });
+      });
+    }
   }
 
   Future<void> _openPin(SurveillancePin pin) async {
@@ -258,10 +328,83 @@ class _MapPageState extends State<MapPage> {
                       height: markerSize,
                       child: GestureDetector(
                         onTap: () => _openPin(pin),
-                        child: Icon(
-                          Icons.location_on,
-                          color: AppTheme.info,
-                          size: pinIconSize,
+                        child: RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: _pinPulseController,
+                            builder: (context, child) {
+                              final pulse = Curves.easeInOut.transform(
+                                _pinPulseController.value,
+                              );
+                              return Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Transform.scale(
+                                    scale: 0.85 + (pulse * 0.30),
+                                    child: Container(
+                                      width: pinIconSize * 0.9,
+                                      height: pinIconSize * 0.9,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: RadialGradient(
+                                          colors: [
+                                            AppTheme.highRisk.withValues(
+                                              alpha: 0.28 - (pulse * 0.08),
+                                            ),
+                                            AppTheme.highRisk.withValues(
+                                              alpha: 0,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Transform.scale(
+                                    scale: 1 + (pulse * 0.07),
+                                    child: child,
+                                  ),
+                                ],
+                              );
+                            },
+                            child: Icon(
+                              Icons.location_on,
+                              color: AppTheme.highRisk,
+                              size: pinIconSize,
+                              shadows: const [
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(-2, 0),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(2, 0),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(0, -2),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(0, 2),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(-1.5, -1.5),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(1.5, -1.5),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(-1.5, 1.5),
+                                ),
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(1.5, 1.5),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -274,9 +417,12 @@ class _MapPageState extends State<MapPage> {
           Positioned(
             left: 16,
             top: safeTop + 12,
-            child: MapControlButton(
-              icon: Icons.menu,
-              onTap: () => _scaffoldKey.currentState?.openDrawer(),
+            child: KeyedSubtree(
+              key: mapMenuKey,
+              child: MapControlButton(
+                icon: Icons.menu,
+                onTap: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
             ),
           ),
 
@@ -284,6 +430,7 @@ class _MapPageState extends State<MapPage> {
             left: 72,
             top: safeTop + 12,
             child: SizedBox(
+              key: mapSummaryKey,
               width: headerWidth,
               child: MapHeader(
                 reportCount: _pins.fold<int>(
@@ -299,6 +446,7 @@ class _MapPageState extends State<MapPage> {
             left: 16,
             top: safeTop + (isLandscapePhone ? 78 : 94),
             child: SizedBox(
+              key: mapFilterKey,
               width: filterWidth,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -379,14 +527,20 @@ class _MapPageState extends State<MapPage> {
           Positioned(
             right: 12,
             top: safeTop + 12,
-            child: Column(
-              children: [
-                MapControlButton(icon: Icons.add, onTap: zoomIn),
-                const SizedBox(height: 8),
-                MapControlButton(icon: Icons.remove, onTap: zoomOut),
-                const SizedBox(height: 8),
-                MapControlButton(icon: Icons.my_location, onTap: resetMapView),
-              ],
+            child: KeyedSubtree(
+              key: mapControlsKey,
+              child: Column(
+                children: [
+                  MapControlButton(icon: Icons.add, onTap: zoomIn),
+                  const SizedBox(height: 8),
+                  MapControlButton(icon: Icons.remove, onTap: zoomOut),
+                  const SizedBox(height: 8),
+                  MapControlButton(
+                    icon: Icons.my_location,
+                    onTap: resetMapView,
+                  ),
+                ],
+              ),
             ),
           ),
         ],

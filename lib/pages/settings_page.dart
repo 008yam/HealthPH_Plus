@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/app_taxonomy.dart';
 import '../services/api_config.dart';
 import '../services/healthph_api_services.dart';
 import '../widgets/coach_mark.dart';
@@ -29,6 +30,50 @@ class _SettingsPageState extends State<SettingsPage> {
   final appearanceKey = GlobalKey();
   final languageKey = GlobalKey();
   final authenticationKey = GlobalKey();
+  final accountKey = GlobalKey();
+
+  bool _isGuest(UserProfile? profile) =>
+      profile == null ||
+      AppTaxonomy.isGuestRole(profile.roleId) ||
+      profile.email == AppTaxonomy.guestEmail;
+
+  Future<void> _confirmGuestLogin() async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(
+          Icons.login_rounded,
+          color: AppTheme.primary,
+          size: 34,
+        ),
+        title: Text(context.tr('Proceed to Login')),
+        content: Text(
+          context.tr('Sign in or create a registered account.'),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('Cancel')),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.login_rounded),
+            label: Text(context.tr('Continue')),
+          ),
+        ],
+      ),
+    );
+
+    if (proceed != true || !mounted) return;
+
+    ProfileStore.instance.clearProfile();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+  }
 
   Future<void> _logout() async {
     await BiometricAuthService.instance.clearSavedProfile();
@@ -162,10 +207,12 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
 
+    final isGuest = _isGuest(ProfileStore.instance.profile);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       CoachMark.showOnce(
         context,
-        discoveryKey: "settings_profile_v4",
+        discoveryKey: "settings_profile_v5",
         steps: [
           CoachMarkStep(
             targetKey: profileKey,
@@ -199,6 +246,15 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: Icons.security_outlined,
             color: AppTheme.success,
           ),
+          if (!isGuest)
+            CoachMarkStep(
+              targetKey: accountKey,
+              title: "Account",
+              description:
+                  "Sign out when you are finished, especially when using a shared device.",
+              icon: Icons.logout_rounded,
+              color: AppTheme.highRisk,
+            ),
         ],
       );
     });
@@ -210,6 +266,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final isTablet = Responsive.isTablet(context);
     final maxContentWidth = Responsive.contentMaxWidth(context);
     final appSettings = AppSettingsStore.instance;
+    final isGuest = _isGuest(profile);
 
     return Scaffold(
       extendBody: true,
@@ -257,15 +314,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: ProfileCard(
                       profile: profile,
                       isTablet: isTablet,
-                      onRegister: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const LoginPage(startAsRegistering: true),
-                          ),
-                        );
-                      },
+                      onGuestTap: _confirmGuestLogin,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -350,28 +399,33 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  SettingsSectionCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SettingsSectionTitle(
-                          title: "Account",
-                          isTablet: isTablet,
+                  if (!isGuest) ...[
+                    const SizedBox(height: 24),
+                    KeyedSubtree(
+                      key: accountKey,
+                      child: SettingsSectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SettingsSectionTitle(
+                              title: "Account",
+                              isTablet: isTablet,
+                            ),
+                            SettingsTile(
+                              icon: Icons.logout_rounded,
+                              title: "Logout",
+                              subtitle:
+                                  "Clear this session and return to login.",
+                              isTablet: isTablet,
+                              accentColor: AppTheme.highRisk,
+                              surfaceColor: const Color(0xFFFFF1F2),
+                              onTap: _logout,
+                            ),
+                          ],
                         ),
-                        SettingsTile(
-                          icon: Icons.logout_rounded,
-                          title: "Logout",
-                          subtitle: "Clear this session and return to login.",
-                          isTablet: isTablet,
-                          accentColor: AppTheme.highRisk,
-                          surfaceColor: const Color(0xFFFFF1F2),
-                          onTap: _logout,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

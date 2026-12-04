@@ -9,6 +9,7 @@ import '../services/api_config.dart';
 import '../services/healthph_api_services.dart';
 import '../services/profile_store.dart';
 import '../services/app_settings_store.dart';
+import '../widgets/app_notice.dart';
 
 class LanguageSelectionPage extends StatefulWidget {
   final bool returnToSettings;
@@ -75,6 +76,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
         profile.id!.isNotEmpty &&
         profile.email != AppTaxonomy.guestEmail &&
         !AppTaxonomy.isGuestRole(profile.roleId);
+    var accountSyncUnavailable = false;
 
     try {
       if (isRegistered) {
@@ -90,30 +92,35 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
           if (!mounted || !identical(ProfileStore.instance.profile, profile)) {
             return;
           }
-          final message = error is LanguageUpdateException
-              ? error.message
-              : 'Could not confirm that your account language was saved.';
-          final useLocally = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(context.tr('Account language not saved')),
-              content: Text(
-                '${context.tr(message)}\n\n'
-                '${context.tr('You can use this language on this device only. It will not be synced to your account.')}',
+          if (error is LanguageUpdateException &&
+              (error.statusCode == 404 || error.statusCode == 405)) {
+            accountSyncUnavailable = true;
+          } else {
+            final message = error is LanguageUpdateException
+                ? error.message
+                : 'Could not confirm that your account language was saved.';
+            final useLocally = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text(context.tr('Account language not saved')),
+                content: Text(
+                  '${context.tr(message)}\n\n'
+                  '${context.tr('You can use this language on this device only. It will not be synced to your account.')}',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(context.tr('Cancel')),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(context.tr('Use on this device')),
+                  ),
+                ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(context.tr('Cancel')),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(context.tr('Use on this device')),
-                ),
-              ],
-            ),
-          );
-          if (useLocally != true) return;
+            );
+            if (useLocally != true) return;
+          }
         }
       }
 
@@ -126,6 +133,15 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
       }
       // Only update the language; keep the existing identity, token and PIN state.
       ProfileStore.instance.updateLanguage(language);
+
+      if (accountSyncUnavailable) {
+        AppNotice.info(
+          context,
+          context.tr(
+            'Language saved on this device. Account sync is unavailable.',
+          ),
+        );
+      }
 
       if (widget.returnToSettings) {
         Navigator.pop(context);

@@ -157,7 +157,7 @@ void main() {
     },
   );
 
-  testWidgets('404 stays handled; local saving requires explicit consent', (
+  testWidgets('404 saves locally without blocking the profile flow', (
     tester,
   ) async {
     final client = MockClient(
@@ -165,22 +165,13 @@ void main() {
     );
     addTearDown(client.close);
     await openPage(tester, apiFor(client));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Account language not saved'), findsOneWidget);
-    expect(AppSettingsStore.instance.language, 'English');
-    expect(ProfileStore.instance.profile!.language, 'English');
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LanguageSelectionPage), findsOneWidget);
-    expect(AppSettingsStore.instance.language, 'English');
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Use on this device'));
     await tester.pumpAndSettle();
     expect(find.byType(LanguageSelectionPage), findsNothing);
     expect(AppSettingsStore.instance.language, 'Filipino');
+    expect(
+      find.text('Language saved on this device. Account sync is unavailable.'),
+      findsOneWidget,
+    );
     expect(
       (await SharedPreferences.getInstance()).getString(
         'healthph_selected_language',
@@ -191,6 +182,7 @@ void main() {
     expect(ProfileStore.instance.profile!.fullName, profile.fullName);
     expect(ProfileStore.instance.profile!.pinConfigured, isTrue);
     expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('successful save preserves identity and blocks repeated taps', (

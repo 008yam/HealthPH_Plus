@@ -12,6 +12,7 @@ import '../widgets/animated_state_view.dart';
 import '../widgets/disease_watch/disease_watch_header.dart';
 import '../widgets/disease_watch/alert_details_dialog.dart';
 import '../widgets/disease_watch/disease_watch_content.dart';
+import '../widgets/coach_mark.dart';
 
 class DiseaseWatchPage extends StatefulWidget {
   final MobileAlertService? alertService;
@@ -29,6 +30,9 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
   bool _loading = false;
   bool _opening = false;
   int _generation = 0;
+  final diseaseHeaderKey = GlobalKey();
+  final diseaseSearchKey = GlobalKey();
+  final diseaseFilterKey = GlobalKey();
 
   @override
   void initState() {
@@ -37,6 +41,43 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
         widget.alertService ?? MobileAlertService(baseUrl: ApiConfig.baseUrl);
     ProfileStore.instance.addListener(_profileChanged);
     _load();
+    if (widget.alertService == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 700), () {
+          if (!mounted) return;
+          CoachMark.showOnce(
+            context,
+            discoveryKey: 'disease_watch_v1',
+            steps: [
+              CoachMarkStep(
+                targetKey: diseaseHeaderKey,
+                title: 'Disease Watch',
+                description:
+                    'Review published health alerts. Use Refresh to request the latest available alerts.',
+                icon: Icons.health_and_safety_outlined,
+                color: AppTheme.primary,
+              ),
+              CoachMarkStep(
+                targetKey: diseaseSearchKey,
+                title: 'Search Alerts',
+                description:
+                    'Search alert titles, regions, and published guidance.',
+                icon: Icons.search,
+                color: AppTheme.info,
+              ),
+              CoachMarkStep(
+                targetKey: diseaseFilterKey,
+                title: 'Alert Status',
+                description:
+                    'Show all alerts, unread alerts, or alerts you have already opened.',
+                icon: Icons.filter_list,
+                color: AppTheme.warning,
+              ),
+            ],
+          );
+        });
+      });
+    }
   }
 
   void _profileChanged() => _load();
@@ -160,19 +201,22 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
         backgroundColor: Colors.transparent,
         body: Column(
           children: [
-            DiseaseWatchHeader(
-              loading: _loading,
-              onBack: () {
-                if (Navigator.canPop(context)) {
-                  Navigator.pop(context);
-                } else {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MainPage()),
-                  );
-                }
-              },
-              onRefresh: () => _load(),
+            KeyedSubtree(
+              key: diseaseHeaderKey,
+              child: DiseaseWatchHeader(
+                loading: _loading,
+                onBack: () {
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  } else {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MainPage()),
+                    );
+                  }
+                },
+                onRefresh: () => _load(),
+              ),
             ),
             Expanded(
               child: Container(
@@ -208,6 +252,8 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
                         onRetry: () => _load(more: _alerts.isNotEmpty),
                         onLoadMore: () => _load(more: true),
                         onOpen: _open,
+                        searchKey: diseaseSearchKey,
+                        filterKey: diseaseFilterKey,
                       ),
               ),
             ),
