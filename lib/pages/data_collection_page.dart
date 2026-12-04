@@ -175,7 +175,7 @@ class _DataCollectionPageState extends State<DataCollectionPage> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       border: Border.all(color: AppTheme.border),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppTheme.cardRadius,
                     ),
                     child: Theme(
                       data: AppTheme.lightTheme,

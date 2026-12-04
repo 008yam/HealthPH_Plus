@@ -406,7 +406,7 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
                     decoration: BoxDecoration(
                       color: Colors.white,
                       border: Border.all(color: AppTheme.border),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppTheme.cardRadius,
                     ),
                     child: TabBarView(
                       children: [

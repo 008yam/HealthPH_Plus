@@ -30,7 +30,7 @@ class SurveyQuestionCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFF7F8FF),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.cardRadius,
         border: Border.all(color: AppTheme.border),
       ),
       child: Column(

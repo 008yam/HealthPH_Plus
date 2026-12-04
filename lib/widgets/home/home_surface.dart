@@ -28,6 +28,6 @@ BoxDecoration homeCardDecoration() {
   return BoxDecoration(
     color: AppTheme.surfaceSoft,
     border: Border.all(color: AppTheme.border),
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: AppTheme.cardRadius,
   );
 }

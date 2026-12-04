@@ -225,7 +225,7 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   border: Border.all(color: AppTheme.border),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: AppTheme.cardRadius,
                 ),
                 child: _authenticationRequired
                     ? AnimatedStateView(

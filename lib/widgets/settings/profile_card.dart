@@ -58,7 +58,7 @@ class ProfileCard extends StatelessWidget {
       },
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: AppTheme.cardRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: isGuest ? onGuestTap : null,
@@ -84,7 +84,7 @@ class ProfileCard extends StatelessWidget {
                       ],
                 stops: isGuest ? null : const [0, 0.66, 1.0],
               ),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: AppTheme.cardRadius,
               border: Border.all(
                 color: borderColor.withValues(alpha: isGuest ? 0.35 : 0.28),
               ),

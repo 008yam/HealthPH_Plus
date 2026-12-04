@@ -177,7 +177,7 @@ class _IntroTutorialPageState extends State<IntroTutorialPage> {
                               padding: EdgeInsets.all(cardPadding),
                               decoration: BoxDecoration(
                                 color: activeSoftBackground,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: AppTheme.cardRadius,
                                 border: Border.all(
                                   color: activeAccent.withValues(alpha: 0.35),
                                 ),

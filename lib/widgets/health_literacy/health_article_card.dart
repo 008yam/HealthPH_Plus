@@ -39,6 +39,28 @@ class HealthArticleCard extends StatelessWidget {
   bool get _isPdf => mediaContentType == "application/pdf";
   bool get _isInfographic =>
       contentType == 'infographic' || contentType == 'infographics';
+  bool get _isArticle => contentType == 'article' || contentType == 'articles';
+
+  Future<void> _openExternalContent(BuildContext context) async {
+    if (articleUrl.isEmpty || articleUrl == 'null') return;
+
+    try {
+      if (await launchUrl(
+        Uri.parse(articleUrl),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {
+      // Keep the in-app reader open when the source cannot be launched.
+    }
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('Unable to open content.'))),
+      );
+    }
+  }
 
   Future<void> _openContent(BuildContext context) async {
     if (_isInfographic && !_isPdf && imageUrl.isNotEmpty) {
@@ -67,6 +89,23 @@ class HealthArticleCard extends StatelessWidget {
         builder: (_) {
           return VideoPlayerDialog(videoUrl: mediaUrl, title: title);
         },
+      );
+      return;
+    }
+
+    if (_isArticle) {
+      await showDialog<void>(
+        context: context,
+        builder: (viewerContext) => HealthArticleViewer(
+          imageUrl: imageUrl,
+          title: title,
+          source: source,
+          content: description,
+          tags: tags,
+          onOpenSource: articleUrl.isEmpty || articleUrl == 'null'
+              ? null
+              : () => _openExternalContent(viewerContext),
+        ),
       );
       return;
     }
@@ -132,18 +171,7 @@ class HealthArticleCard extends StatelessWidget {
       return;
     }
 
-    final Uri url = Uri.parse(articleUrl);
-
-    try {
-      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
-    } catch (_) {
-      // Leave the card available when the device cannot open the external link.
-    }
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('Unable to open content.'))),
-      );
-    }
+    await _openExternalContent(context);
   }
 
   Widget _buildMediaPreview(BuildContext context) {
@@ -206,10 +234,10 @@ class HealthArticleCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: Colors.black, width: 1.3),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppTheme.cardRadius,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: AppTheme.cardRadius,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -94,12 +94,12 @@ class _SurveyTabState extends State<SurveyTab> {
 
             return InkWell(
               onTap: () => _openSurvey(survey),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppTheme.cardRadius,
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F8FF),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppTheme.cardRadius,
                   border: Border.all(color: AppTheme.border),
                 ),
                 child: Column(

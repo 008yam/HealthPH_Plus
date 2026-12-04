@@ -61,7 +61,7 @@ class AlertCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: Colors.white.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.cardRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -69,7 +69,7 @@ class AlertCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               border: Border.all(color: AppTheme.border),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppTheme.cardRadius,
             ),
             child: Column(
               children: [

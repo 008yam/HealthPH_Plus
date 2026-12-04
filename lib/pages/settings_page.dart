@@ -459,7 +459,7 @@ class _ThemePreviewTile extends StatelessWidget {
       margin: EdgeInsets.only(bottom: compact ? 8 : 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.cardRadius,
         border: Border.all(
           color: selected ? mode.accentColor : AppTheme.border,
           width: selected ? 2 : 1,

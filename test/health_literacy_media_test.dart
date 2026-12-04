@@ -368,6 +368,30 @@ void main() {
       await tester.tap(find.byTooltip('Reset zoom'));
       await tester.pump();
       expect(viewer.transformationController!.value.getMaxScaleOnAxis(), 1);
+      await tester.pumpWidget(
+        app(
+          HealthArticleViewer(
+            imageUrl: '',
+            title: 'Respiratory health information for the community',
+            source: 'HealthPH+',
+            content: List.filled(30, 'Health guidance for families.').join(' '),
+            tags: const ['Prevention', 'Community Health'],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final articleScroll = find.descendant(
+        of: find.byKey(const ValueKey('health-article-scroll')),
+        matching: find.byType(Scrollable),
+      );
+      final articleScrollState = tester.state<ScrollableState>(
+        articleScroll.first,
+      );
+      articleScrollState.position.jumpTo(
+        articleScrollState.position.maxScrollExtent,
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
       await cleanup(tester);
     });
   }
@@ -402,6 +426,78 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(HealthArticleCard), findsOneWidget);
+    await cleanup(tester);
+  });
+
+  testWidgets('article viewer scrolls from thumbnail into long-form text', (
+    tester,
+  ) async {
+    final articleBody = List.filled(
+      30,
+      'Respiratory health guidance for families and communities.',
+    ).join(' ');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: HealthArticleCard(
+              contentType: 'article',
+              mediaUrl: '',
+              imageUrl: '',
+              mediaContentType: '',
+              title: 'Community respiratory health guide',
+              source: 'HealthPH+',
+              description: articleBody,
+              articleUrl: '',
+              tags: const ['Prevention', 'Respiratory Health'],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HealthArticleViewer), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('article-viewer-thumbnail')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(HealthArticleViewer),
+        matching: find.text(articleBody),
+      ),
+      findsOneWidget,
+    );
+
+    final scrollable = find.descendant(
+      of: find.byKey(const ValueKey('health-article-scroll')),
+      matching: find.byType(Scrollable),
+    );
+    final state = tester.state<ScrollableState>(scrollable.first);
+    expect(state.position.pixels, 0);
+
+    await tester.drag(
+      find.byKey(const ValueKey('health-article-scroll')),
+      const Offset(0, -320),
+    );
+    await tester.pumpAndSettle();
+    expect(state.position.pixels, greaterThan(0));
+
+    state.position.jumpTo(0);
+    await tester.pump();
+    expect(state.position.pixels, 0);
+    expect(
+      find.byKey(const ValueKey('article-viewer-thumbnail')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
     await cleanup(tester);
   });
 }

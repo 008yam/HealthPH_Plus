@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_translations.dart';
+import '../../theme/app_theme.dart';
 
 const Color _mapNavy = Color(0xFF243B8F);
 const Color _mapDeepBlue = Color(0xFF31459B);
@@ -21,7 +22,7 @@ class MapHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.cardRadius,
         boxShadow: const [
           BoxShadow(
             color: Colors.black26,
@@ -97,11 +98,11 @@ class MapFilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppTheme.cardRadius,
       elevation: 5,
       shadowColor: Colors.black26,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppTheme.cardRadius,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
