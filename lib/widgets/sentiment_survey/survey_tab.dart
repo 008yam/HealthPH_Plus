@@ -30,7 +30,7 @@ class _SurveyTabState extends State<SurveyTab> {
 
   void _refreshSurveys() {
     setState(() {
-      surveyFuture = surveyService.fetchPublicSurveys();
+      surveyFuture = surveyService.fetchPublicSurveys(forceRefresh: true);
     });
   }
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthphplus/services/api_config.dart';
+import 'package:healthphplus/services/api_endpoint.dart';
 import 'package:healthphplus/services/sentiment_survey_service.dart';
 import 'package:healthphplus/services/weather_service.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +11,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  for (final base in [
+    'https://healthph.onrender.com',
+    'https://healthph.onrender.com/',
+    'https://healthph.onrender.com/api',
+    'https://healthph.onrender.com/api/',
+  ]) {
+    test('mobile API paths normalize the configured base: $base', () {
+      final uri = ApiEndpoint.build(
+        base,
+        '/mobile/alerts',
+        queryParameters: const {'limit': '20'},
+      );
+
+      expect(
+        uri.toString(),
+        'https://healthph.onrender.com/api/mobile/alerts?limit=20',
+      );
+    });
+  }
 
   test(
     'backend routing follows launch settings with single-server fallback',

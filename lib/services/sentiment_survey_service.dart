@@ -5,8 +5,13 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/mobile_survey.dart';
+import 'timed_cache.dart';
+import 'api_endpoint.dart';
 
 class SentimentSurveyService {
+  static final _cache = TimedCache<List<MobileSurvey>>(
+    const Duration(minutes: 2),
+  );
   final String baseUrl;
   final http.Client? _client;
 
@@ -14,15 +19,7 @@ class SentimentSurveyService {
     : _client = client;
 
   Uri _surveyUrl({String? surveyId}) {
-    final base = Uri.parse(baseUrl);
-    var path = base.path.replaceFirst(RegExp(r'/+$'), '');
-    if (!path.endsWith('/api')) path = '$path/api';
-    final root = Uri(
-      scheme: base.scheme,
-      host: base.host,
-      port: base.hasPort ? base.port : null,
-      path: '$path/sentiment-pulse/public-surveys',
-    );
+    final root = ApiEndpoint.build(baseUrl, 'sentiment-pulse/public-surveys');
     if (surveyId == null) {
       return root.replace(queryParameters: {'platform': 'mobile'});
     }
@@ -31,7 +28,12 @@ class SentimentSurveyService {
     );
   }
 
-  Future<List<MobileSurvey>> fetchPublicSurveys() async {
+  Future<List<MobileSurvey>> fetchPublicSurveys({bool forceRefresh = false}) {
+    if (_client != null) return _fetchPublicSurveys();
+    return _cache.get(baseUrl, _fetchPublicSurveys, forceRefresh: forceRefresh);
+  }
+
+  Future<List<MobileSurvey>> _fetchPublicSurveys() async {
     final client = _client ?? http.Client();
     late final http.Response response;
     try {
@@ -46,12 +48,11 @@ class SentimentSurveyService {
       final decoded = jsonDecode(response.body);
 
       if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map(
-              (item) => MobileSurvey.fromJson(Map<String, dynamic>.from(item)),
-            )
-            .toList();
+        return List.unmodifiable(
+          decoded.whereType<Map>().map(
+            (item) => MobileSurvey.fromJson(Map<String, dynamic>.from(item)),
+          ),
+        );
       }
 
       return [];
@@ -105,6 +106,7 @@ class SentimentSurveyService {
         'Failed to submit survey response: HTTP ${response.statusCode}',
       );
     }
+    _cache.clear();
   }
 
   Future<String> _getVisitorId() async {

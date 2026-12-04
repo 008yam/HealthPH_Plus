@@ -62,8 +62,9 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
   bool get _loading =>
       _external ? widget.reportLoading : (_controller?.loading ?? false);
   String? get _error => _external ? widget.reportError : _controller?.error;
-  VoidCallback? get _retry =>
-      _external ? widget.onRetryReport : () => _controller?.refresh();
+  VoidCallback? get _retry => _external
+      ? widget.onRetryReport
+      : () => _controller?.refresh(forceRefresh: true);
 
   @override
   void initState() {
@@ -159,7 +160,7 @@ class _SentimentPulsePageState extends State<SentimentPulsePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         ModalRoute.of(context)?.isCurrent == true) {
-      _controller?.refresh();
+      _controller?.refresh(forceRefresh: true);
     }
   }
 

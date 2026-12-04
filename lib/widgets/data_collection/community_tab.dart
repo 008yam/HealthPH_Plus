@@ -30,15 +30,17 @@ class _CommunityTabState extends State<CommunityTab> {
     pinsFuture = _loadCommunityData();
   }
 
-  Future<List<SurveillancePin>> _loadCommunityData() {
+  Future<List<SurveillancePin>> _loadCommunityData({
+    bool forceRefresh = false,
+  }) {
     return HealthPhApiService(
       baseUrl: ApiConfig.baseUrl,
-    ).fetchSurveillanceMapPins(days: 30);
+    ).fetchSurveillanceMapPins(days: 30, forceRefresh: forceRefresh);
   }
 
   void _retry() {
     setState(() {
-      pinsFuture = _loadCommunityData();
+      pinsFuture = _loadCommunityData(forceRefresh: true);
     });
   }
 

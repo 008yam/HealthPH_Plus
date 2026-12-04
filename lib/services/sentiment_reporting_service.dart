@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/sentiment_pulse_report.dart';
 import '../models/sentiment_report_filters.dart';
+import 'timed_cache.dart';
+import 'api_endpoint.dart';
 
 class SentimentReportingException implements Exception {
   final String message;
@@ -11,6 +13,9 @@ class SentimentReportingException implements Exception {
 }
 
 class SentimentReportingService {
+  static final _cache = TimedCache<SentimentPulseReport>(
+    const Duration(minutes: 2),
+  );
   final String baseUrl;
   final http.Client _client;
   final bool _ownsClient;
@@ -21,6 +26,7 @@ class SentimentReportingService {
   Future<SentimentPulseReport> fetch({
     required String? accessToken,
     required SentimentReportFilters filters,
+    bool forceRefresh = false,
   }) async {
     final token = accessToken?.trim() ?? '';
     if (token.isEmpty) {
@@ -29,16 +35,22 @@ class SentimentReportingService {
         status: 401,
       );
     }
-    final base = Uri.parse(baseUrl);
-    var path = base.path.replaceFirst(RegExp(r'/+$'), '');
-    if (!path.endsWith('/api')) path = '$path/api';
-    final uri = base
-        .replace(
-          path: '$path/mobile/sentiment-pulse/trends',
-          queryParameters: filters.toQuery(),
-        )
-        .removeFragment();
+    final uri = ApiEndpoint.build(
+      baseUrl,
+      'mobile/sentiment-pulse/trends',
+      queryParameters: filters.toQuery(),
+    );
     if (kDebugMode) debugPrint('SENTIMENT REPORT URL: $uri');
+    final cacheKey = '${baseUrl.hashCode}|${token.hashCode}|${uri.query}';
+    if (!_ownsClient) return _fetchUri(uri, token);
+    return _cache.get(
+      cacheKey,
+      () => _fetchUri(uri, token),
+      forceRefresh: forceRefresh,
+    );
+  }
+
+  Future<SentimentPulseReport> _fetchUri(Uri uri, String token) async {
     final response = await _client
         .get(
           uri,

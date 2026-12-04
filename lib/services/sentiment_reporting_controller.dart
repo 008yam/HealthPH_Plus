@@ -41,7 +41,7 @@ class SentimentReportingController extends ChangeNotifier {
     refresh();
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({bool forceRefresh = false}) async {
     if (_disposed) return;
     final request = ++_request;
     final p = profiles.profile;
@@ -63,6 +63,7 @@ class SentimentReportingController extends ChangeNotifier {
       final result = await service.fetch(
         accessToken: p!.accessToken,
         filters: filters,
+        forceRefresh: forceRefresh,
       );
       if (_disposed || request != _request) return;
       if (!filters.matches(result.filters) ||

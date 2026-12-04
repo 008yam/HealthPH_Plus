@@ -6,6 +6,8 @@ import '../data/app_taxonomy.dart';
 import '../models/surveillance_pin.dart';
 import 'profile_store.dart';
 import 'self_report_store.dart';
+import 'timed_cache.dart';
+import 'api_endpoint.dart';
 
 class SelfReportAuthenticationException implements Exception {
   final String message;
@@ -92,21 +94,18 @@ class SelfReportSubmissionResult {
 }
 
 class HealthPhApiService {
+  static final _surveillanceCache = TimedCache<List<SurveillancePin>>(
+    const Duration(minutes: 1),
+  );
+  static final _healthLiteracyCache = TimedCache<List<Map<String, dynamic>>>(
+    const Duration(minutes: 5),
+  );
+
   final String baseUrl;
   final http.Client? _client;
 
   HealthPhApiService({required this.baseUrl, http.Client? client})
     : _client = client;
-
-  Future<Map<String, dynamic>> fetchDiseasePoints() async {
-    final response = await http.get(Uri.parse('$baseUrl/api/points/disease'));
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
-    }
-
-    throw Exception('Failed to loaod disease points');
-  }
 
   Future<SelfReportSubmissionResult> submitSelfReport({
     required SelfReport report,
@@ -167,14 +166,7 @@ class HealthPhApiService {
       "createdAt": report.createdAt.toUtc().toIso8601String(),
     };
 
-    final base = Uri.parse(baseUrl);
-    var path = base.path.replaceFirst(RegExp(r'/+$'), '');
-    if (path.endsWith('/api')) path = path.substring(0, path.length - 4);
-    final uri = base.replace(
-      path: '$path/api/mobile/self-reports',
-      query: null,
-      fragment: null,
-    );
+    final uri = ApiEndpoint.build(baseUrl, 'mobile/self-reports');
     final post = _client?.post ?? http.post;
     if (kDebugMode) debugPrint('SELF REPORT URL: $uri');
     final response = await post(
@@ -211,23 +203,45 @@ class HealthPhApiService {
     int days = 7,
     String region = 'all',
     String disease = 'all',
+    bool forceRefresh = false,
   }) async {
     if (days < 1 || days > 365) throw ArgumentError.value(days, 'days');
     if (disease != 'all' && !SurveillancePin.diseases.contains(disease)) {
       throw ArgumentError.value(disease, 'disease');
     }
     if (region.trim().isEmpty) throw ArgumentError.value(region, 'region');
-    final base = Uri.parse(baseUrl);
-    var path = base.path.replaceFirst(RegExp(r'/+$'), '');
-    if (!path.endsWith('/api')) path = '$path/api';
-    final uri = base.replace(
-      path: '$path/mobile/surveillance/map-pins',
+    final key = '$baseUrl|$days|$region|$disease';
+    if (_client == null) {
+      return _surveillanceCache.get(
+        key,
+        () => _fetchSurveillanceMapPins(
+          days: days,
+          region: region,
+          disease: disease,
+        ),
+        forceRefresh: forceRefresh,
+      );
+    }
+    return _fetchSurveillanceMapPins(
+      days: days,
+      region: region,
+      disease: disease,
+    );
+  }
+
+  Future<List<SurveillancePin>> _fetchSurveillanceMapPins({
+    required int days,
+    required String region,
+    required String disease,
+  }) async {
+    final uri = ApiEndpoint.build(
+      baseUrl,
+      'mobile/surveillance/map-pins',
       queryParameters: {
         if (days == 1) 'hours': '24' else 'days': '$days',
         'region': region,
         'disease': disease,
       },
-      fragment: '',
     );
     // Public read-only aggregation: no mobile token or raw-report fallback.
     if (kDebugMode) debugPrint('SURVEILLANCE MAP URL: $uri');
@@ -273,7 +287,7 @@ class HealthPhApiService {
       }
       result.add(pin);
     }
-    return result;
+    return List.unmodifiable(result);
   }
 
   Future<List<Map<String, dynamic>>> fetchMySelfReports({
@@ -285,16 +299,7 @@ class HealthPhApiService {
         'Please sign in again to view your self-reports.',
       );
     }
-    final base = Uri.parse(baseUrl);
-    var path = base.path.replaceFirst(RegExp(r'/+$'), '');
-    if (!path.endsWith('/api')) path = '$path/api';
-    final uri = base
-        .replace(
-          path: '$path/mobile/self-reports/mine',
-          queryParameters: const {},
-          fragment: '',
-        )
-        .removeFragment();
+    final uri = ApiEndpoint.build(baseUrl, 'mobile/self-reports/mine');
     // The backend determines ownership from the mobile JWT, not a query user ID.
     final response = await (_client?.get ?? http.get)(
       uri,
@@ -323,10 +328,23 @@ class HealthPhApiService {
     );
   }
 
-  Future<List<Map<String, dynamic>>> fetchHealthLiteracyContent() async {
-    final response = await http
-        .get(Uri.parse('$baseUrl/api/health-literacy/mobile'))
-        .timeout(const Duration(seconds: 30));
+  Future<List<Map<String, dynamic>>> fetchHealthLiteracyContent({
+    bool forceRefresh = false,
+  }) {
+    if (_client != null) return _fetchHealthLiteracyContent();
+    return _healthLiteracyCache.get(
+      baseUrl,
+      _fetchHealthLiteracyContent,
+      forceRefresh: forceRefresh,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchHealthLiteracyContent() async {
+    final uri = ApiEndpoint.build(baseUrl, 'health-literacy/mobile');
+    final response = await (_client?.get ?? http.get)(
+      uri,
+      headers: const {'Accept': 'application/json'},
+    ).timeout(const Duration(seconds: 30));
 
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
@@ -337,9 +355,13 @@ class HealthPhApiService {
       }
       final items = decoded["items"] as List;
 
-      return items
-          .map((item) => Map<String, dynamic>.from(item as Map))
-          .toList();
+      return List.unmodifiable(
+        items.map(
+          (item) => Map<String, dynamic>.unmodifiable(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        ),
+      );
     }
 
     throw Exception(
@@ -393,7 +415,7 @@ class HealthPhApiService {
     try {
       response = await client
           .post(
-            Uri.parse("$baseUrl/api/mobile/users"),
+            ApiEndpoint.build(baseUrl, 'mobile/users'),
             headers: {"Content-Type": "application/json"},
             body: jsonEncode(payload),
           )
@@ -443,7 +465,7 @@ class HealthPhApiService {
     try {
       response = await client
           .post(
-            Uri.parse("$baseUrl/api/mobile/users/login"),
+            ApiEndpoint.build(baseUrl, 'mobile/users/login'),
             headers: {"Content-Type": "application/json"},
             body: jsonEncode({"email": email, "password": password}),
           )
@@ -514,7 +536,7 @@ class HealthPhApiService {
     required String? accessToken,
   }) async {
     final response = await http.patch(
-      Uri.parse("$baseUrl/api/mobile/users/$userId/pin"),
+      ApiEndpoint.build(baseUrl, 'mobile/users/$userId/pin'),
       headers: _authenticatedHeaders(accessToken),
       body: jsonEncode({"pin": pin, "currentPassword": currentPassword}),
     );
@@ -535,7 +557,7 @@ class HealthPhApiService {
     required String? accessToken,
   }) async {
     final response = await http.post(
-      Uri.parse("$baseUrl/api/mobile/users/$userId/pin/verify"),
+      ApiEndpoint.build(baseUrl, 'mobile/users/$userId/pin/verify'),
       headers: _authenticatedHeaders(accessToken),
       body: jsonEncode({"pin": pin}),
     );
@@ -563,10 +585,9 @@ class HealthPhApiService {
         statusCode: 401,
       );
     }
-    final root = baseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final apiRoot = root.endsWith('/api') ? root : '$root/api';
-    final url = Uri.parse(
-      '$apiRoot/mobile/users/${Uri.encodeComponent(userId)}/language',
+    final url = ApiEndpoint.build(
+      baseUrl,
+      'mobile/users/${Uri.encodeComponent(userId)}/language',
     );
     final client = _client ?? http.Client();
     late final http.Response response;
@@ -612,7 +633,7 @@ class HealthPhApiService {
 
   Future<int> fetchMobileUsersCount() async {
     final response = await http
-        .get(Uri.parse("$baseUrl/api/mobile/users/count"))
+        .get(ApiEndpoint.build(baseUrl, 'mobile/users/count'))
         .timeout(const Duration(seconds: 12));
 
     if (response.statusCode == 200) {

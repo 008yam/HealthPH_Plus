@@ -82,6 +82,13 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
 
   void _profileChanged() => _load();
 
+  Future<void> _refresh() async {
+    _service.invalidateAlerts(
+      accessToken: ProfileStore.instance.profile?.accessToken,
+    );
+    await _load();
+  }
+
   Future<void> _load({bool more = false}) async {
     if (more && (_loading || _cursor == null)) return;
     final generation = ++_generation;
@@ -215,7 +222,7 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
                     );
                   }
                 },
-                onRefresh: () => _load(),
+                onRefresh: _refresh,
               ),
             ),
             Expanded(
@@ -248,7 +255,7 @@ class _DiseaseWatchPageState extends State<DiseaseWatchPage> {
                         opening: _opening,
                         error: _error,
                         hasMore: _cursor != null,
-                        onRefresh: () => _load(),
+                        onRefresh: _refresh,
                         onRetry: () => _load(more: _alerts.isNotEmpty),
                         onLoadMore: () => _load(more: true),
                         onOpen: _open,

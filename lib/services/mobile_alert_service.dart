@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/mobile_alert.dart';
+import 'timed_cache.dart';
+import 'api_endpoint.dart';
 
 class MobileAlertAuthenticationException implements Exception {
   final String message;
@@ -14,6 +16,9 @@ class MobileAlertAuthenticationException implements Exception {
 }
 
 class MobileAlertService {
+  static final _inboxCache = TimedCache<MobileAlertsPage>(
+    const Duration(seconds: 30),
+  );
   final String baseUrl;
 
   const MobileAlertService({required this.baseUrl});
@@ -22,13 +27,25 @@ class MobileAlertService {
     int limit = 20,
     String? cursor,
     String? accessToken,
-  }) async {
+  }) {
     if (accessToken == null || accessToken.trim().isEmpty) {
       throw const MobileAlertAuthenticationException(
         "Sign in with a registered account to view alerts.",
       );
     }
+    final token = accessToken.trim();
+    final key = '${baseUrl.hashCode}|${token.hashCode}|$limit|${cursor ?? ''}';
+    return _inboxCache.get(
+      key,
+      () => _fetchAlerts(limit: limit, cursor: cursor, token: token),
+    );
+  }
 
+  Future<MobileAlertsPage> _fetchAlerts({
+    required int limit,
+    required String? cursor,
+    required String token,
+  }) async {
     final query = <String, String>{"limit": limit.clamp(1, 100).toString()};
 
     if (cursor != null && cursor.trim().isNotEmpty) {
@@ -37,11 +54,13 @@ class MobileAlertService {
 
     final headers = <String, String>{"Accept": "application/json"};
 
-    headers["Authorization"] = "Bearer ${accessToken.trim()}";
+    headers["Authorization"] = "Bearer $token";
 
-    final uri = Uri.parse(
-      "$baseUrl/api/mobile/alerts",
-    ).replace(queryParameters: query);
+    final uri = ApiEndpoint.build(
+      baseUrl,
+      'mobile/alerts',
+      queryParameters: query,
+    );
 
     final response = await http
         .get(uri, headers: headers)
@@ -70,7 +89,7 @@ class MobileAlertService {
   }) async {
     final response = await http
         .get(
-          Uri.parse("$baseUrl/api/mobile/alerts/$alertId"),
+          ApiEndpoint.build(baseUrl, 'mobile/alerts/$alertId'),
           headers: _authenticatedHeaders(accessToken),
         )
         .timeout(const Duration(seconds: 12));
@@ -91,19 +110,30 @@ class MobileAlertService {
   }) async {
     final response = await http
         .patch(
-          Uri.parse("$baseUrl/api/mobile/alerts/$alertId/read"),
+          ApiEndpoint.build(baseUrl, 'mobile/alerts/$alertId/read'),
           headers: _authenticatedHeaders(accessToken),
           body: "{}",
         )
         .timeout(const Duration(seconds: 12));
 
     if (response.statusCode == 200) {
+      invalidateAlerts(accessToken: accessToken);
       return MobileAlertReadResult.fromJson(
         jsonDecode(response.body) as Map<String, dynamic>,
       );
     }
 
     _throwForResponse(response);
+  }
+
+  void invalidateAlerts({String? accessToken}) {
+    final token = accessToken?.trim();
+    if (token == null || token.isEmpty) {
+      _inboxCache.clear();
+      return;
+    }
+    final prefix = '${baseUrl.hashCode}|${token.hashCode}|';
+    _inboxCache.invalidateWhere((key) => key.startsWith(prefix));
   }
 
   Map<String, String> _authenticatedHeaders(String? accessToken) {

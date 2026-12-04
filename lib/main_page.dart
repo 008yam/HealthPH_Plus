@@ -140,6 +140,9 @@ class _MainPageState extends State<MainPage> {
 
   void _refreshMobileAlerts() {
     if (!mounted) return;
+    mobileAlertService.invalidateAlerts(
+      accessToken: ProfileStore.instance.profile?.accessToken,
+    );
     setState(_loadMobileAlertFutures);
   }
 

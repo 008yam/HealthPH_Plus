@@ -92,7 +92,7 @@ class _MapPageState extends State<MapPage> with SingleTickerProviderStateMixin {
     }
   }
 
-  Future<void> _loadPins() async {
+  Future<void> _loadPins({bool forceRefresh = false}) async {
     final request = ++_requestId;
     setState(() {
       _loading = true;
@@ -105,6 +105,7 @@ class _MapPageState extends State<MapPage> with SingleTickerProviderStateMixin {
         days: _days,
         region: _region,
         disease: _disease,
+        forceRefresh: forceRefresh,
       );
       if (!mounted || request != _requestId) return;
       setState(() {
@@ -511,7 +512,9 @@ class _MapPageState extends State<MapPage> with SingleTickerProviderStateMixin {
                           ),
                           IconButton(
                             tooltip: context.tr(_failed ? 'Retry' : 'Refresh'),
-                            onPressed: _loading ? null : _loadPins,
+                            onPressed: _loading
+                                ? null
+                                : () => _loadPins(forceRefresh: true),
                             icon: const Icon(Icons.refresh),
                           ),
                         ],

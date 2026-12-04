@@ -105,7 +105,7 @@ class _HealthLiteracyPageState extends State<HealthLiteracyPage> {
   Future<void> _refreshHealthLiteracy() async {
     final nextFuture = HealthPhApiService(
       baseUrl: ApiConfig.healthLiteracyBaseUrl,
-    ).fetchHealthLiteracyContent();
+    ).fetchHealthLiteracyContent(forceRefresh: true);
 
     setState(() {
       healthLiteracyFuture = nextFuture;

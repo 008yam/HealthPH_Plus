@@ -2,20 +2,29 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/weather_model.dart';
 import 'api_config.dart';
+import 'timed_cache.dart';
+import 'api_endpoint.dart';
 
 class WeatherService {
+  static final _locationsCache = TimedCache<List<Map<String, String>>>(
+    const Duration(hours: 24),
+  );
+  static final _readingCache = TimedCache<WeatherModel>(
+    const Duration(minutes: 10),
+  );
+
   final String baseUrl;
 
   WeatherService({this.baseUrl = ApiConfig.environmentalBaseUrl});
 
-  Future<List<Map<String, String>>> getLocations() async {
-    final base = Uri.parse(baseUrl);
-    var path = base.path.replaceFirst(RegExp(r'/+$'), "");
-    if (!path.endsWith('/api')) path = '$path/api';
-    final url = base.replace(
-      path: '$path/mobile/environmental-data/locations',
-      queryParameters: const {},
-      fragment: '',
+  Future<List<Map<String, String>>> getLocations() {
+    return _locationsCache.get(baseUrl, _fetchLocations);
+  }
+
+  Future<List<Map<String, String>>> _fetchLocations() async {
+    final url = ApiEndpoint.build(
+      baseUrl,
+      'mobile/environmental-data/locations',
     );
     final response = await http
         .get(url, headers: {'Accept': 'application/json'})
@@ -47,7 +56,7 @@ class WeatherService {
       };
     }
     if (result.isEmpty) throw const FormatException('No supported regions');
-    return result.values.toList();
+    return List.unmodifiable(result.values);
   }
 
   Future<WeatherModel> getWeather({String region = 'NCR'}) =>
@@ -60,20 +69,26 @@ class WeatherService {
     required String region,
     required bool airQuality,
   }) async {
-    final base = Uri.parse(baseUrl);
-
-    if (!['http', 'https'].contains(base.scheme) || base.host.isEmpty) {
-      throw const FormatException('Invalid environmental API base URL');
-    }
-
-    var path = base.path.replaceFirst(RegExp(r'/+$'), '');
-    if (!path.endsWith('/api')) path = '$path/api';
-
     final resource = airQuality ? 'air-quality' : 'weather';
-    final url = base.replace(
-      path: '$path/mobile/environmental-data/$resource',
+    return _readingCache.get(
+      '$baseUrl|$resource|$region',
+      () => _fetchReading(
+        region: region,
+        resource: resource,
+        airQuality: airQuality,
+      ),
+    );
+  }
+
+  Future<WeatherModel> _fetchReading({
+    required String region,
+    required String resource,
+    required bool airQuality,
+  }) async {
+    final url = ApiEndpoint.build(
+      baseUrl,
+      'mobile/environmental-data/$resource',
       queryParameters: {'region': region},
-      fragment: '',
     );
 
     // Both endpoints are public. No Authorization header is needed.
