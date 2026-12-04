@@ -53,6 +53,16 @@ const appTranslations = <String, Map<String, String>>{
     'Show your guide highlights again':
         'Ipakitang muli ang mga gabay sa paggamit',
     'Logout': 'Mag-sign Out',
+    'Unable to sign in with those credentials.':
+        'Hindi makapag-sign in gamit ang mga impormasyong iyon.',
+    'We could not create the account with those details. Please review them and try again.':
+        'Hindi magawa ang account gamit ang mga detalyeng iyon. Suriin ang mga ito at subukang muli.',
+    'The server is taking too long to respond. Please try again when it is online.':
+        'Masyadong matagal tumugon ang server. Subukang muli kapag online na ito.',
+    'Unable to reach HealthPH+. Check your connection or try again when the server is online.':
+        'Hindi maabot ang HealthPH+. Suriin ang koneksyon o subukang muli kapag online na ang server.',
+    'HealthPH+ is temporarily unavailable. Please try again when the server is online.':
+        'Pansamantalang hindi available ang HealthPH+. Subukang muli kapag online na ang server.',
     'Proceed to Login': 'Magpatuloy sa Pag-sign In',
     'Sign in or create a registered account.':
         'Mag-sign in o gumawa ng rehistradong account.',
@@ -336,6 +346,16 @@ const appTranslations = <String, Map<String, String>>{
     "Clear this session and return to login.":
         "Taposa kini nga session ug balik sa pag-sign in.",
     "Guest User": "Bisita",
+    "Unable to sign in with those credentials.":
+        "Dili maka-sign in gamit ang maong mga impormasyon.",
+    "We could not create the account with those details. Please review them and try again.":
+        "Dili mahimo ang account gamit ang maong mga detalye. Ribyuha kini ug sulayi pag-usab.",
+    "The server is taking too long to respond. Please try again when it is online.":
+        "Dugay kaayo motubag ang server. Sulayi pag-usab kung online na kini.",
+    "Unable to reach HealthPH+. Check your connection or try again when the server is online.":
+        "Dili maabot ang HealthPH+. Susiha ang koneksyon o sulayi pag-usab kung online na ang server.",
+    "HealthPH+ is temporarily unavailable. Please try again when the server is online.":
+        "Temporaryong dili magamit ang HealthPH+. Sulayi pag-usab kung online na ang server.",
     "Proceed to Login": "Padayon sa Pag-sign In",
     "Sign in or create a registered account.":
         "Pag-sign in o paghimo og rehistradong account.",
@@ -748,6 +768,16 @@ const appTranslations = <String, Map<String, String>>{
     'Loading...': 'Nagkarga...',
   },
   'Ilocano': {
+    'Unable to sign in with those credentials.':
+        'Saan a maka-sign in babaen kadagita nga impormasyon.',
+    'We could not create the account with those details. Please review them and try again.':
+        'Saan a maaramid ti account babaen kadagita a detalye. Kitaen manen ken padasen manen.',
+    'The server is taking too long to respond. Please try again when it is online.':
+        'Nabayag unay ti panangsungbat ti server. Padasen manen no online en.',
+    'Unable to reach HealthPH+. Check your connection or try again when the server is online.':
+        'Saan a madanon ti HealthPH+. Kitaen ti koneksion wenno padasen manen no online en ti server.',
+    'HealthPH+ is temporarily unavailable. Please try again when the server is online.':
+        'Saan pay a magun-od ti HealthPH+. Padasen manen no online en ti server.',
     'Proceed to Login': 'Agtuloy iti Panag-sign In',
     'Sign in or create a registered account.':
         'Ag-sign in wenno mangaramid iti rehistrado nga account.',
@@ -802,6 +832,16 @@ const appTranslations = <String, Map<String, String>>{
     'No recent alerts right now.': 'Awan pay kabaro a pakdaar ita.',
   },
   'Hiligaynon': {
+    'Unable to sign in with those credentials.':
+        'Indi maka-sign in paagi sa sina nga impormasyon.',
+    'We could not create the account with those details. Please review them and try again.':
+        'Indi mahimo ang account paagi sa sina nga mga detalye. Repasuha kag tilawi liwat.',
+    'The server is taking too long to respond. Please try again when it is online.':
+        'Madugay magsabat ang server. Tilawi liwat kon online na ini.',
+    'Unable to reach HealthPH+. Check your connection or try again when the server is online.':
+        'Indi makab-ot ang HealthPH+. Susiha ang koneksyon ukon tilawi liwat kon online na ang server.',
+    'HealthPH+ is temporarily unavailable. Please try again when the server is online.':
+        'Temporaryo nga indi magamit ang HealthPH+. Tilawi liwat kon online na ang server.',
     'Proceed to Login': 'Magpadayon sa Pag-sign In',
     'Sign in or create a registered account.':
         'Mag-sign in ukon maghimo sang rehistrado nga account.',

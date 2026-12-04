@@ -32,6 +32,27 @@ class LanguageUpdateException implements Exception {
   String toString() => message;
 }
 
+enum MobileAuthenticationFailure {
+  invalidCredentials,
+  rejectedRegistration,
+  timeout,
+  network,
+  unavailable,
+  invalidResponse,
+}
+
+class MobileAuthenticationException implements Exception {
+  final MobileAuthenticationFailure failure;
+  final int? statusCode;
+
+  const MobileAuthenticationException(this.failure, {this.statusCode});
+
+  @override
+  String toString() =>
+      'Mobile authentication failed: ${failure.name}'
+      '${statusCode == null ? '' : ' (HTTP $statusCode)'}';
+}
+
 class SelfReportSubmissionException implements Exception {
   final String message;
   final int? statusCode;
@@ -367,40 +388,102 @@ class HealthPhApiService {
       "source": "mobile_registration",
     };
 
-    final response = await http
-        .post(
-          Uri.parse("$baseUrl/api/mobile/users"),
-          headers: {"Content-Type": "application/json"},
-          body: jsonEncode(payload),
-        )
-        .timeout(const Duration(seconds: 45));
+    final client = _client ?? http.Client();
+    late final http.Response response;
+    try {
+      response = await client
+          .post(
+            Uri.parse("$baseUrl/api/mobile/users"),
+            headers: {"Content-Type": "application/json"},
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 45));
+    } on TimeoutException {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.timeout,
+      );
+    } on http.ClientException {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.network,
+      );
+    } finally {
+      if (_client == null) client.close();
+    }
 
     if (response.statusCode != 201) {
-      throw Exception(
-        "Failed to save mobile user to MongoDB: ${response.body}",
+      throw MobileAuthenticationException(
+        response.statusCode >= 500 || response.statusCode == 404
+            ? MobileAuthenticationFailure.unavailable
+            : MobileAuthenticationFailure.rejectedRegistration,
+        statusCode: response.statusCode,
       );
     }
 
-    return _profileFromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    try {
+      return _profileFromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+    } on FormatException {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.invalidResponse,
+      );
+    } on TypeError {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.invalidResponse,
+      );
+    }
   }
 
   Future<UserProfile> loginMobileUser({
     required String email,
     required String password,
   }) async {
-    final response = await http
-        .post(
-          Uri.parse("$baseUrl/api/mobile/users/login"),
-          headers: {"Content-Type": "application/json"},
-          body: jsonEncode({"email": email, "password": password}),
-        )
-        .timeout(const Duration(seconds: 45));
-
-    if (response.statusCode != 200) {
-      throw Exception("Failed to login: ${response.body}");
+    final client = _client ?? http.Client();
+    late final http.Response response;
+    try {
+      response = await client
+          .post(
+            Uri.parse("$baseUrl/api/mobile/users/login"),
+            headers: {"Content-Type": "application/json"},
+            body: jsonEncode({"email": email, "password": password}),
+          )
+          .timeout(const Duration(seconds: 45));
+    } on TimeoutException {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.timeout,
+      );
+    } on http.ClientException {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.network,
+      );
+    } finally {
+      if (_client == null) client.close();
     }
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200) {
+      final failure = switch (response.statusCode) {
+        400 || 401 || 403 => MobileAuthenticationFailure.invalidCredentials,
+        404 || >= 500 => MobileAuthenticationFailure.unavailable,
+        _ => MobileAuthenticationFailure.invalidCredentials,
+      };
+      throw MobileAuthenticationException(
+        failure,
+        statusCode: response.statusCode,
+      );
+    }
+
+    late final Map<String, dynamic> decoded;
+    try {
+      decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    } on FormatException {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.invalidResponse,
+      );
+    } on TypeError {
+      throw const MobileAuthenticationException(
+        MobileAuthenticationFailure.invalidResponse,
+      );
+    }
 
     final token = decoded["access_token"]?.toString();
     final userPayload = decoded["user"];

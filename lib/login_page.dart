@@ -21,6 +21,65 @@ import 'widgets/auth/registration_location_fields.dart';
 import 'widgets/auth/auth_action_controls.dart';
 import 'widgets/auth/auth_credential_fields.dart';
 
+String friendlyAuthenticationError(Object error, {required bool registering}) {
+  if (error is MobileAuthenticationException) {
+    return switch (error.failure) {
+      MobileAuthenticationFailure.invalidCredentials =>
+        "Unable to sign in with those credentials.",
+      MobileAuthenticationFailure.rejectedRegistration =>
+        "We could not create the account with those details. Please review them and try again.",
+      MobileAuthenticationFailure.timeout =>
+        "The server is taking too long to respond. Please try again when it is online.",
+      MobileAuthenticationFailure.network =>
+        "Unable to reach HealthPH+. Check your connection or try again when the server is online.",
+      MobileAuthenticationFailure.unavailable ||
+      MobileAuthenticationFailure.invalidResponse =>
+        "HealthPH+ is temporarily unavailable. Please try again when the server is online.",
+    };
+  }
+
+  final raw = error.toString().toLowerCase();
+
+  if (raw.contains('timed out') ||
+      raw.contains('timeoutexception') ||
+      raw.contains('timeout')) {
+    return "The server is taking too long to respond. Please try again when it is online.";
+  }
+
+  if (raw.contains('socketexception') ||
+      raw.contains('clientexception') ||
+      raw.contains('failed host lookup') ||
+      raw.contains('connection refused') ||
+      raw.contains('network is unreachable') ||
+      raw.contains('no route to host')) {
+    return "Unable to reach HealthPH+. Check your connection or try again when the server is online.";
+  }
+
+  if (raw.contains('500') ||
+      raw.contains('502') ||
+      raw.contains('503') ||
+      raw.contains('504') ||
+      raw.contains('service unavailable') ||
+      raw.contains('404') ||
+      raw.contains('not found')) {
+    return "HealthPH+ is temporarily unavailable. Please try again when the server is online.";
+  }
+
+  if (!registering &&
+      (raw.contains('invalid email or password') ||
+          raw.contains('incorrect password') ||
+          raw.contains('401') ||
+          raw.contains('403'))) {
+    return "Unable to sign in with those credentials.";
+  }
+
+  if (registering) {
+    return "We could not create the account with those details. Please review them and try again.";
+  }
+
+  return "Something went wrong. Please try again.";
+}
+
 class LoginPage extends StatefulWidget {
   final bool startAsRegistering;
 
@@ -178,56 +237,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  String _friendlyAuthenticationError(Object error) {
-    final raw = error.toString().toLowerCase();
-
-    if (raw.contains('invalid email or password') ||
-        raw.contains('incorrect password') ||
-        raw.contains('401')) {
-      return "The email or password is incorrect.";
-    }
-
-    if (raw.contains('already registered') ||
-        raw.contains('already exists') ||
-        raw.contains('duplicate') ||
-        raw.contains('409')) {
-      return "An account already exists for this email address.";
-    }
-
-    if (raw.contains('422') || raw.contains('validation')) {
-      return "Some account details were not accepted. Please review them.";
-    }
-
-    if (raw.contains('timed out') ||
-        raw.contains('timeoutexception') ||
-        raw.contains('timeout')) {
-      return "The server is taking too long to respond. Please try again.";
-    }
-
-    if (raw.contains('socketexception') ||
-        raw.contains('clientexception') ||
-        raw.contains('failed host lookup') ||
-        raw.contains('connection refused') ||
-        raw.contains('network is unreachable') ||
-        raw.contains('no route to host')) {
-      return "Unable to connect to HealthPH+. Check your internet connection.";
-    }
-
-    if (raw.contains('500') ||
-        raw.contains('502') ||
-        raw.contains('503') ||
-        raw.contains('504') ||
-        raw.contains('service unavailable')) {
-      return "HealthPH+ is temporarily unavailable. Please try again later.";
-    }
-
-    if (raw.contains('404') || raw.contains('not found')) {
-      return "The account service is currently unavailable.";
-    }
-
-    return "Something went wrong. Please try again.";
-  }
-
   Future<void> _submit() async {
     final formValid = _formKey.currentState?.validate() ?? false;
 
@@ -332,7 +341,12 @@ class _LoginPageState extends State<LoginPage> {
 
       if (!mounted) return;
 
-      AppNotice.error(context, context.tr(_friendlyAuthenticationError(error)));
+      AppNotice.error(
+        context,
+        context.tr(
+          friendlyAuthenticationError(error, registering: wasRegistering),
+        ),
+      );
     }
   }
 
